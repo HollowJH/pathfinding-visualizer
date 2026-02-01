@@ -1,0 +1,108 @@
+.node {
+  width: 25px;
+  height: 25px;
+  outline: 1px solid rgb(175, 216, 248);
+  display: inline-block;
+  background-color: white;
+}
+
+.node-end {
+  background-color: red;
+}
+
+.node-start {
+  background-color: green;
+}
+
+.node-wall {
+  background-color: rgb(12, 53, 71);
+}
+
+.node-visited {
+  animation-name: visitedAnimation;
+  animation-duration: 1.5s;
+  animation-timing-function: ease-out;
+  animation-delay: 0;
+  animation-direction: alternate;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+  animation-play-state: running;
+}
+
+.node-visited-start {
+  animation-name: visitedStartAnimation;
+  animation-duration: 1.5s;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+
+.node-visited-end {
+  animation-name: visitedEndAnimation;
+  animation-duration: 1.5s;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+
+@keyframes visitedAnimation {
+  0% {
+    transform: scale(0.3);
+    background-color: rgba(0, 0, 66, 0.75);
+    border-radius: 100%;
+  }
+
+  50% {
+    background-color: rgba(17, 104, 217, 0.75);
+  }
+
+  100% {
+    transform: scale(1);
+    background-color: rgba(0, 190, 218, 0.75);
+  }
+}
+
+@keyframes visitedStartAnimation {
+  0% {
+    transform: scale(0.3);
+    background-color: rgba(0, 50, 66, 0.75);
+    border-radius: 100%;
+  }
+  100% {
+    transform: scale(1);
+    background-color: rgba(0, 190, 218, 0.75); /* Cyan */
+  }
+}
+
+@keyframes visitedEndAnimation {
+  0% {
+    transform: scale(0.3);
+    background-color: rgba(66, 0, 50, 0.75);
+    border-radius: 100%;
+  }
+  100% {
+    transform: scale(1);
+    background-color: rgba(218, 0, 190, 0.75); /* Magenta */
+  }
+}
+
+.node-path {
+  animation-name: shortestPath;
+  animation-duration: 1.5s;
+  animation-timing-function: ease-out;
+  animation-delay: 0;
+  animation-direction: alternate;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+  animation-play-state: running;
+}
+
+@keyframes shortestPath {
+  0% {
+    transform: scale(0.6);
+    background-color: rgb(255, 254, 106);
+  }
+
+  100% {
+    transform: scale(1);
+    background-color: rgb(255, 254, 106);
+  }
+}

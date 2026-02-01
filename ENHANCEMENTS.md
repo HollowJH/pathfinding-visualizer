@@ -1,0 +1,54 @@
+# Enhancements & Future Roadmap
+
+This document outlines potential improvements and features that could be added to the A* Pathfinding Visualizer given more development time. These ideas serve to demonstrate a broader understanding of the domain and product lifecycle.
+
+## 1. Advanced Pathfinding Features
+
+*   **Weighted Terrain:**
+    *   *Feature:* Introduce different terrain types (e.g., Water, Forest) that have higher movement costs (weights).
+    *   *Goal:* Demonstrate understanding that `gCost` represents "effort," not just distance.
+*   **Diagonal Movement:**
+    *   *Feature:* Allow movement in 8 directions.
+    *   *Goal:* Requires updating the Heuristic function (from Manhattan to Euclidean or Octile Distance).
+
+## 2. Algorithm Comparison
+
+*   **Multiple Algorithms:**
+    *   Implement Dijkstra's Algorithm (A* with h=0).
+    *   Implement Greedy Best-First Search (A* with g=0).
+    *   Implement Breadth-First Search (BFS) and Depth-First Search (DFS).
+    *   *Goal:* Visually compare the efficiency and behavior of different graph search strategies.
+
+## 3. Procedural Generation (Mazes)
+
+*   **Maze Algorithms:**
+    *   Implement **Recursive Division** or **Prim's Algorithm** to automatically generate complex mazes.
+    *   *Goal:* Provides a quick way to test edge cases and complex scenarios.
+
+## 4. UX & Performance Polish
+
+*   **Instant Re-pathing:**
+    *   Once a path is found, dragging the Start/End node should instantly update the path without re-animating.
+*   **Responsive Design:**
+    *   Adjust grid size dynamically based on the window size (mobile support).
+*   **Performance Metrics:**
+    *   Display stats: "Nodes Visited," "Path Length," and "Time Taken (ms)."
+
+## 5. Architectural Improvements
+
+*   **Web Workers:**
+    *   Move the pathfinding logic to a Web Worker to prevent the UI thread from freezing on extremely large grids.
+## 6. Implemented Enhancements
+
+*   **Random Walls:**
+    *   Added a "Random Walls" button that generates a random distribution of walls (noise) to quickly test the algorithm.
+*   **Bi-Directional Search:**
+    *   Implemented a Bi-directional Search algorithm that expands from both the start and end nodes simultaneously.
+    *   Added visual differentiation for the two frontiers (cyan for start, magenta for end).
+*   **Recursive Division Maze Generation:**
+    *   Implemented a recursive division algorithm to procedurally generate complex mazes.
+    *   Added animation to visualize the wall-building process.
+*   **Web Workers:**
+    *   Offloaded pathfinding calculations to a Web Worker to prevent UI freezing on large grids.
+*   **Performance Metrics:**
+    *   Added real-time display of execution time, nodes visited, and path length.

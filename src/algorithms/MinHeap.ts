@@ -1,0 +1,131 @@
+// MinHeap implementation specifically for A* Nodes
+import type { NodeData } from '../types';
+
+export class MinHeap {
+  heap: NodeData[];
+
+  constructor() {
+    this.heap = [];
+  }
+
+  // Helper methods to get indices
+  getParentIndex(i: number): number {
+    return Math.floor((i - 1) / 2);
+  }
+
+  getLeftChildIndex(i: number): number {
+    return 2 * i + 1;
+  }
+
+  getRightChildIndex(i: number): number {
+    return 2 * i + 2;
+  }
+
+  // Helper methods to swap nodes
+  swap(i1: number, i2: number): void {
+    const temp = this.heap[i1];
+    this.heap[i1] = this.heap[i2];
+    this.heap[i2] = temp;
+
+    // Update indices
+    this.heap[i1].heapIndex = i1;
+    this.heap[i2].heapIndex = i2;
+  }
+
+  // Insert a new node
+  insert(node: NodeData): void {
+    node.heapIndex = this.heap.length;
+    this.heap.push(node);
+    this.bubbleUp();
+  }
+
+  // Remove and return the node with the lowest fCost (or hCost if tie)
+  extractMin(): NodeData | undefined {
+    if (this.isEmpty()) return undefined;
+
+    const minNode = this.heap[0];
+    const lastNode = this.heap.pop();
+
+    if (this.heap.length > 0 && lastNode) {
+      this.heap[0] = lastNode;
+      this.heap[0].heapIndex = 0;
+      this.bubbleDown();
+    }
+
+    // Reset index for removed node
+    if (minNode) minNode.heapIndex = -1;
+
+    return minNode;
+  }
+
+  isEmpty(): boolean {
+    return this.heap.length === 0;
+  }
+
+  contains(node: NodeData): boolean {
+    return node.heapIndex !== -1;
+  }
+
+  update(node: NodeData): void {
+    if (node.heapIndex !== -1) {
+      this.bubbleUp(node.heapIndex);
+      this.bubbleDown(node.heapIndex);
+    }
+  }
+
+  bubbleUp(index: number = this.heap.length - 1): void {
+    while (index > 0) {
+      const parentIndex = this.getParentIndex(index);
+      if (this.compare(this.heap[index], this.heap[parentIndex]) < 0) {
+        this.swap(index, parentIndex);
+        index = parentIndex;
+      } else {
+        break;
+      }
+    }
+  }
+
+  bubbleDown(index: number = 0): void {
+    while (true) {
+      let swapIndex = -1;
+      const leftChildIndex = this.getLeftChildIndex(index);
+      const rightChildIndex = this.getRightChildIndex(index);
+      const length = this.heap.length;
+
+      if (leftChildIndex < length) {
+        if (this.compare(this.heap[leftChildIndex], this.heap[index]) < 0) {
+          swapIndex = leftChildIndex;
+        }
+      }
+
+      if (rightChildIndex < length) {
+        if (swapIndex === -1) {
+          if (this.compare(this.heap[rightChildIndex], this.heap[index]) < 0) {
+            swapIndex = rightChildIndex;
+          }
+        } else {
+          if (this.compare(this.heap[rightChildIndex], this.heap[leftChildIndex]) < 0) {
+            swapIndex = rightChildIndex;
+          }
+        }
+      }
+
+      if (swapIndex !== -1) {
+        this.swap(index, swapIndex);
+        index = swapIndex;
+      } else {
+        break;
+      }
+    }
+  }
+
+  // Compare based on fCost, then hCost
+  compare(nodeA: NodeData, nodeB: NodeData): number {
+    // If fCosts are equal, choose the one with lower hCost (closer to end by heuristic)
+    // This makes the path 'cleaner' visually
+    if (nodeA.totalCost !== nodeB.totalCost) {
+      return nodeA.totalCost - nodeB.totalCost;
+    }
+    return nodeA.heuristic - nodeB.heuristic;
+  }
+}

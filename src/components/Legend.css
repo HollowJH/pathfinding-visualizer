@@ -1,0 +1,50 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  margin: 20px 0;
+  padding: 10px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  color: #333;
+}
+
+.node-icon {
+  width: 20px;
+  height: 20px;
+  border: 1px solid rgb(175, 216, 248);
+}
+
+.node-start-icon {
+  background-color: green;
+}
+
+.node-end-icon {
+  background-color: red;
+}
+
+.node-wall-icon {
+  background-color: rgb(12, 53, 71);
+}
+
+.node-visited-icon {
+  background-color: rgba(0, 190, 218, 0.75);
+}
+
+.node-path-icon {
+  background-color: rgb(255, 254, 106);
+}
+
+.node-unvisited-icon {
+  background-color: white;
+}
