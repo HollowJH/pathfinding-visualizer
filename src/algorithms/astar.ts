@@ -2,6 +2,14 @@ import type { NodeData, GridType } from '../types';
 import { MinHeap } from './MinHeap';
 
 export const astar = (grid: GridType, startNode: NodeData, finishNode: NodeData) => {
+  return runPathfinding(grid, startNode, finishNode, 'astar');
+};
+
+export const dijkstra = (grid: GridType, startNode: NodeData, finishNode: NodeData) => {
+  return runPathfinding(grid, startNode, finishNode, 'dijkstra');
+};
+
+const runPathfinding = (grid: GridType, startNode: NodeData, finishNode: NodeData, type: 'astar' | 'dijkstra') => {
   const visitedNodesInOrder: NodeData[] = [];
   const minHeap = new MinHeap();
 
@@ -25,26 +33,26 @@ export const astar = (grid: GridType, startNode: NodeData, finishNode: NodeData)
 
     if (currentNode === finishNode) return visitedNodesInOrder;
 
-    updateUnvisitedNeighbors(currentNode, grid, finishNode, minHeap);
+    updateUnvisitedNeighbors(currentNode, grid, finishNode, minHeap, type);
   }
 
   return visitedNodesInOrder;
 };
 
-function updateUnvisitedNeighbors(node: NodeData, grid: GridType, finishNode: NodeData, minHeap: MinHeap) {
+function updateUnvisitedNeighbors(node: NodeData, grid: GridType, finishNode: NodeData, minHeap: MinHeap, type: 'astar' | 'dijkstra') {
   const { col, row } = node;
   // Check all 4 directions directly to avoid array allocations
   // Up
-  if (row > 0) processNeighbor(grid[row - 1][col], node, finishNode, minHeap);
+  if (row > 0) processNeighbor(grid[row - 1][col], node, finishNode, minHeap, type);
   // Down
-  if (row < grid.length - 1) processNeighbor(grid[row + 1][col], node, finishNode, minHeap);
+  if (row < grid.length - 1) processNeighbor(grid[row + 1][col], node, finishNode, minHeap, type);
   // Left
-  if (col > 0) processNeighbor(grid[row][col - 1], node, finishNode, minHeap);
+  if (col > 0) processNeighbor(grid[row][col - 1], node, finishNode, minHeap, type);
   // Right
-  if (col < grid[0].length - 1) processNeighbor(grid[row][col + 1], node, finishNode, minHeap);
+  if (col < grid[0].length - 1) processNeighbor(grid[row][col + 1], node, finishNode, minHeap, type);
 }
 
-function processNeighbor(neighbor: NodeData, node: NodeData, finishNode: NodeData, minHeap: MinHeap) {
+function processNeighbor(neighbor: NodeData, node: NodeData, finishNode: NodeData, minHeap: MinHeap, type: 'astar' | 'dijkstra') {
   if (neighbor.isVisited || neighbor.isWall) return;
 
   // Standard distance is 1 for cardinal directions, plus the node's weight
@@ -53,7 +61,9 @@ function processNeighbor(neighbor: NodeData, node: NodeData, finishNode: NodeDat
   // If we found a shorter path to this neighbor
   if (newDistance < neighbor.distance) {
     neighbor.distance = newDistance;
-    neighbor.heuristic = manhattanDistance(neighbor, finishNode);
+    // Dijkstra: h = 0
+    // A*: h = manhattanDistance
+    neighbor.heuristic = type === 'dijkstra' ? 0 : manhattanDistance(neighbor, finishNode);
     neighbor.totalCost = neighbor.distance + neighbor.heuristic;
     neighbor.previousNode = node;
 

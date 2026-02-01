@@ -1,4 +1,4 @@
-import { astar, getNodesInShortestPathOrder } from '../algorithms/astar';
+import { astar, dijkstra, getNodesInShortestPathOrder } from '../algorithms/astar';
 import { bidirectionalSearch, getNodesInBidirectionalPathOrder } from '../algorithms/bidirectional';
 import type { PathfindingRequest, PathfindingResponse, NodeData, VisitedNode } from '../types';
 
@@ -26,6 +26,9 @@ self.onmessage = (e: MessageEvent<PathfindingRequest>) => {
 
   if (algorithm === 'astar') {
     visitedNodesInOrder = astar(grid, startNodeInGrid, finishNodeInGrid);
+    nodesInShortestPathOrder = getNodesInShortestPathOrder(finishNodeInGrid);
+  } else if (algorithm === 'dijkstra') {
+    visitedNodesInOrder = dijkstra(grid, startNodeInGrid, finishNodeInGrid);
     nodesInShortestPathOrder = getNodesInShortestPathOrder(finishNodeInGrid);
   } else if (algorithm === 'bidirectional') {
     const result = bidirectionalSearch(grid, startNodeInGrid, finishNodeInGrid);

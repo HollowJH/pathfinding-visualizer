@@ -25,7 +25,7 @@ export interface PathfindingRequest {
   grid: GridType;
   startNode: NodeData;
   finishNode: NodeData;
-  algorithm: 'astar' | 'bidirectional';
+  algorithm: 'astar' | 'bidirectional' | 'dijkstra';
   isInstant?: boolean;
 }
 
