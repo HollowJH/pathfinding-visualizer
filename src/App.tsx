@@ -5,7 +5,7 @@ import Legend from './components/Legend'
 function App() {
   return (
     <div className="app">
-      <h1>A* Pathfinding Visualizer</h1>
+      <h1>Pathfinding & Maze Visualizer</h1>
       <Legend />
       <Grid />
     </div>

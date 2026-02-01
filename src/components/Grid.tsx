@@ -683,72 +683,85 @@ const Grid: React.FC = () => {
   return (
     <div className="grid-container">
       <div className="controls">
-        <select
-            className="btn btn-select"
-            value={algorithm}
-            onChange={(e) => setAlgorithm(e.target.value as 'astar' | 'bidirectional')}
-            disabled={isRunning}
-        >
-            <option value="astar">A* Search</option>
-            <option value="bidirectional">Bi-directional Search</option>
-        </select>
-        <button onClick={() => visualizeAlgorithm(false)} disabled={isRunning} className="btn btn-visualize">
-          Visualize {algorithm === 'astar' ? 'A*' : 'Bi-directional'}
-        </button>
-        <button onClick={generateRandomWalls} disabled={isRunning} className="btn">
-          Random Walls
-        </button>
-        <select
-            className="btn btn-select"
-            value={mazeAlgorithm}
-            onChange={(e) => setMazeAlgorithm(e.target.value as 'recursive-division' | 'prims')}
-            disabled={isRunning}
-        >
-            <option value="recursive-division">Recursive Division</option>
-            <option value="prims">Prim's Algorithm</option>
-        </select>
-        <button onClick={generateMaze} disabled={isRunning} className="btn">
-          Generate Maze
-        </button>
-        <button onClick={clearPath} disabled={isRunning} className="btn">
-          Clear Path
-        </button>
-        <button onClick={clearBoard} disabled={isRunning} className="btn">
-          Clear Board
-        </button>
-        <div className="tool-selector">
-          <label className={`tool-option ${activeTool === 'wall' ? 'active' : ''}`}>
-            <input
-              type="radio"
-              name="tool"
-              value="wall"
-              checked={activeTool === 'wall'}
-              onChange={() => setActiveTool('wall')}
-            />
-            Wall
-          </label>
-          <label className={`tool-option ${activeTool === 'weight-5' ? 'active' : ''}`}>
-            <input
-              type="radio"
-              name="tool"
-              value="weight-5"
-              checked={activeTool === 'weight-5'}
-              onChange={() => setActiveTool('weight-5')}
-            />
-            Forest (5)
-          </label>
-          <label className={`tool-option ${activeTool === 'weight-10' ? 'active' : ''}`}>
-            <input
-              type="radio"
-              name="tool"
-              value="weight-10"
-              checked={activeTool === 'weight-10'}
-              onChange={() => setActiveTool('weight-10')}
-            />
-            Water (10)
-          </label>
+        <div className="control-group">
+          <select
+              className="btn btn-select"
+              value={algorithm}
+              onChange={(e) => setAlgorithm(e.target.value as 'astar' | 'bidirectional')}
+              disabled={isRunning}
+          >
+              <option value="astar">A* Search</option>
+              <option value="bidirectional">Bi-directional Search</option>
+          </select>
+          <button onClick={() => visualizeAlgorithm(false)} disabled={isRunning} className="btn btn-visualize">
+            Visualize {algorithm === 'astar' ? 'A*' : 'Bi-directional'}
+          </button>
         </div>
+
+        <div className="control-group">
+          <select
+              className="btn btn-select"
+              value={mazeAlgorithm}
+              onChange={(e) => setMazeAlgorithm(e.target.value as 'recursive-division' | 'prims')}
+              disabled={isRunning}
+          >
+              <option value="recursive-division">Recursive Division</option>
+              <option value="prims">Prim's Algorithm</option>
+          </select>
+          <button onClick={generateMaze} disabled={isRunning} className="btn">
+            Generate Maze
+          </button>
+          <button onClick={generateRandomWalls} disabled={isRunning} className="btn">
+            Random Walls
+          </button>
+        </div>
+
+        <div className="control-group">
+          <button onClick={clearPath} disabled={isRunning} className="btn">
+            Clear Path
+          </button>
+          <button onClick={clearBoard} disabled={isRunning} className="btn">
+            Clear Board
+          </button>
+        </div>
+
+        <div className="control-group tool-group">
+          <div className="tool-selector">
+            <label className={`tool-option ${activeTool === 'wall' ? 'active' : ''}`}>
+              <input
+                type="radio"
+                name="tool"
+                value="wall"
+                checked={activeTool === 'wall'}
+                onChange={() => setActiveTool('wall')}
+              />
+              Wall
+            </label>
+            <label className={`tool-option ${activeTool === 'weight-5' ? 'active' : ''}`}>
+              <input
+                type="radio"
+                name="tool"
+                value="weight-5"
+                checked={activeTool === 'weight-5'}
+                onChange={() => setActiveTool('weight-5')}
+              />
+              Forest (5)
+            </label>
+            <label className={`tool-option ${activeTool === 'weight-10' ? 'active' : ''}`}>
+              <input
+                type="radio"
+                name="tool"
+                value="weight-10"
+                checked={activeTool === 'weight-10'}
+                onChange={() => setActiveTool('weight-10')}
+              />
+              Water (10)
+            </label>
+          </div>
+        </div>
+
         {status && <div className="status-msg">{status}</div>}
+
         {metrics && (
           <div className="metrics">
             <span title="Time taken by the algorithm to find the path (excluding animation)">Calc Time: {metrics.timeTaken.toFixed(2)}ms</span>

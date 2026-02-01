@@ -22,18 +22,30 @@ h1 {
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 0; /* Gap handled by padding in groups */
   margin-bottom: 20px;
   align-items: center;
   justify-content: center;
   background-color: var(--bg-panel-transparent);
   backdrop-filter: blur(5px);
-  padding: 15px 25px;
+  padding: 10px;
   border: 1px solid var(--grid-line);
   border-left: 4px solid var(--accent-cyan);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
   width: 100%;
   box-sizing: border-box;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.control-group:last-child {
+  border-right: none;
 }
 
 /* Button & Select Base */
@@ -144,16 +156,18 @@ h1 {
 /* --- Tool Selector --- */
 .tool-selector {
   display: flex;
-  gap: 10px;
+  gap: 5px;
   align-items: center;
-  margin: 0 10px;
+  margin: 0;
 }
 
 .tool-option {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
+  padding: 0 15px;
+  height: 40px;
+  box-sizing: border-box;
   border: 1px solid var(--grid-line);
   background-color: var(--bg-panel);
   cursor: pointer;
@@ -197,6 +211,18 @@ h1 {
 }
 
 /* --- Mobile Responsiveness --- */
+@media (max-width: 1200px) {
+  .controls {
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 15px; /* Space for scrollbar */
+  }
+
+  .control-group {
+    flex-shrink: 0;
+  }
+}
+
 @media (max-width: 768px) {
   .grid-container {
     padding: 10px;
@@ -211,6 +237,26 @@ h1 {
     flex-direction: column;
     align-items: stretch;
     padding: 15px;
+    height: auto;
+    overflow-x: visible;
+  }
+
+  .control-group {
+    flex-direction: column;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 15px 0;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .control-group:last-child {
+    border-bottom: none;
+  }
+
+  .tool-selector {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .metrics {
@@ -219,15 +265,19 @@ h1 {
     justify-content: center;
     border-right: none;
     border-top: 4px solid var(--accent-magenta);
+    width: 100%;
+    margin-top: 10px;
   }
 
   .status-msg {
     margin-left: 0;
     margin-top: 10px;
     text-align: center;
+    justify-content: center;
+    width: 100%;
   }
 
-  .btn {
+  .btn, .btn-select {
     width: 100%;
   }
 }
