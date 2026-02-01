@@ -4,9 +4,6 @@ This document outlines potential improvements and features that could be added t
 
 ## 1. Advanced Pathfinding Features
 
-*   **Weighted Terrain:**
-    *   *Feature:* Introduce different terrain types (e.g., Water, Forest) that have higher movement costs (weights).
-    *   *Goal:* Demonstrate understanding that `gCost` represents "effort," not just distance.
 *   **Diagonal Movement:**
     *   *Feature:* Allow movement in 8 directions.
     *   *Goal:* Requires updating the Heuristic function (from Manhattan to Euclidean or Octile Distance).
@@ -60,3 +57,7 @@ This document outlines potential improvements and features that could be added t
     *   Offloaded pathfinding calculations to a Web Worker to prevent UI freezing on large grids.
 *   **Performance Metrics:**
     *   Added real-time display of execution time, nodes visited, and path length.
+*   **Weighted Terrain:**
+    *   Implemented support for variable movement costs (Weight 1, 5, 10).
+    *   Added visual indicators (Forest/Water icons) and legend entries.
+    *   Updated A* heuristics to account for terrain cost ($g$ cost).

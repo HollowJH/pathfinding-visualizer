@@ -6,6 +6,7 @@ export interface NodeData {
   isWall: boolean;
   isVisited: boolean;
   isPath: boolean;
+  weight: number;
   distance: number;
   heuristic: number;
   totalCost: number;

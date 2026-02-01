@@ -47,8 +47,8 @@ function updateUnvisitedNeighbors(node: NodeData, grid: GridType, finishNode: No
 function processNeighbor(neighbor: NodeData, node: NodeData, finishNode: NodeData, minHeap: MinHeap) {
   if (neighbor.isVisited || neighbor.isWall) return;
 
-  // Standard distance is 1 for cardinal directions
-  const newDistance = node.distance + 1;
+  // Standard distance is 1 for cardinal directions, plus the node's weight
+  const newDistance = node.distance + neighbor.weight;
 
   // If we found a shorter path to this neighbor
   if (newDistance < neighbor.distance) {

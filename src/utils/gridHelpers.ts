@@ -29,6 +29,7 @@ export const createNode = (
     isWall: false,
     isVisited: false,
     isPath: false,
+    weight: 1,
     distance: Infinity,
     heuristic: Infinity,
     totalCost: Infinity,
@@ -65,6 +66,31 @@ export const getNewGridWithWallToggled = (
   const newNode = {
     ...node,
     isWall: !node.isWall,
+    weight: 1, // Reset weight if wall is toggled (though typically wall overrides weight)
+  };
+  newRow[col] = newNode;
+  newGrid[row] = newRow;
+  return newGrid;
+};
+
+export const getNewGridWithWeightToggled = (
+  grid: GridType,
+  row: number,
+  col: number,
+  weight: number
+): GridType => {
+  const newGrid = [...grid];
+  const newRow = [...newGrid[row]];
+  const node = newRow[col];
+
+  // If clicking with same weight, toggle it off (reset to 1). Otherwise set new weight.
+  // Also clear wall if setting weight.
+  const newWeight = node.weight === weight ? 1 : weight;
+
+  const newNode = {
+    ...node,
+    isWall: false,
+    weight: newWeight,
   };
   newRow[col] = newNode;
   newGrid[row] = newRow;

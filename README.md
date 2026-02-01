@@ -12,6 +12,9 @@ A React-based interactive visualizer for graph algorithms, designed with a Cyber
 *   **Multiple Algorithms:**
     *   **A* Search:** The gold standard for pathfinding (weighted).
     *   **Bi-directional Search:** Explores from start and end simultaneously to meet in the middle.
+*   **Weighted Terrain:**
+    *   Draw **Forest** (Cost 5) or **Water** (Cost 10) nodes.
+    *   Demonstrates how A* balances distance vs. effort ($g$ cost).
 *   **Procedural Maze Generation:**
     *   **Recursive Division:** Generates structured, room-like mazes.
     *   **Prim's Algorithm:** Generates organic, spreading mazes.

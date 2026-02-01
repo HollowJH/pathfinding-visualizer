@@ -9,6 +9,7 @@ interface NodeProps {
   isWall: boolean;
   isVisited: boolean;
   isPath: boolean;
+  weight: number;
   onMouseDown: (row: number, col: number) => void;
   onMouseEnter: (row: number, col: number) => void;
   onMouseUp: () => void;
@@ -22,6 +23,7 @@ const Node: React.FC<NodeProps> = React.memo(({
   isWall,
   isVisited,
   isPath,
+  weight,
   onMouseDown,
   onMouseEnter,
   onMouseUp,
@@ -36,6 +38,8 @@ const Node: React.FC<NodeProps> = React.memo(({
     ? 'node-path'
     : isVisited
     ? 'node-visited'
+    : weight > 1
+    ? `node-weight-${weight}`
     : '';
 
   return (

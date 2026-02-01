@@ -9,6 +9,7 @@ import {
   getNewGridWithMaze,
   getNewGridFullOfWalls,
   getNewGridWithCarvedPath,
+  getNewGridWithWeightToggled,
 } from '../utils/gridHelpers';
 import { recursiveDivisionMaze } from '../algorithms/maze/recursiveDivision';
 import { primsMaze } from '../algorithms/maze/prims';
@@ -29,6 +30,7 @@ const Grid: React.FC = () => {
   const [isRunning, setIsRunning] = useState(false);
   const [algorithm, setAlgorithm] = useState<'astar' | 'bidirectional'>('astar');
   const [mazeAlgorithm, setMazeAlgorithm] = useState<'recursive-division' | 'prims'>('recursive-division');
+  const [activeTool, setActiveTool] = useState<'wall' | 'weight-5' | 'weight-10'>('wall');
   const [status, setStatus] = useState<string>('');
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [isPathFinished, setIsPathFinished] = useState(false);
@@ -86,6 +88,7 @@ const Grid: React.FC = () => {
     metrics,
     isPathFinished,
     mazeAlgorithm,
+    activeTool,
   });
 
   useEffect(() => {
@@ -102,11 +105,12 @@ const Grid: React.FC = () => {
       metrics,
       isPathFinished,
       mazeAlgorithm,
+      activeTool,
     };
-  }, [grid, isMousePressed, isMovingStart, isMovingEnd, startNodePos, endNodePos, isRunning, algorithm, status, metrics, isPathFinished, mazeAlgorithm]);
+  }, [grid, isMousePressed, isMovingStart, isMovingEnd, startNodePos, endNodePos, isRunning, algorithm, status, metrics, isPathFinished, mazeAlgorithm, activeTool]);
 
   const handleMouseDown = useCallback((row: number, col: number) => {
-    const { grid: currentGrid, isRunning: running } = stateRef.current;
+    const { grid: currentGrid, isRunning: running, activeTool } = stateRef.current;
     if (running) return;
     const node = currentGrid[row][col];
     if (node.isStart) {
@@ -116,7 +120,13 @@ const Grid: React.FC = () => {
       setIsMovingEnd(true);
       setIsMousePressed(true);
     } else {
-      const newGrid = getNewGridWithWallToggled(currentGrid, row, col);
+      let newGrid;
+      if (activeTool === 'wall') {
+        newGrid = getNewGridWithWallToggled(currentGrid, row, col);
+      } else {
+        const weight = activeTool === 'weight-5' ? 5 : 10;
+        newGrid = getNewGridWithWeightToggled(currentGrid, row, col, weight);
+      }
       setGrid(newGrid);
       setIsMousePressed(true);
     }
@@ -131,6 +141,7 @@ const Grid: React.FC = () => {
       isMovingEnd: movingEnd,
       startNodePos: startPos,
       endNodePos: endPos,
+      activeTool,
     } = stateRef.current;
 
     if (!mousePressed || running) return;
@@ -152,11 +163,14 @@ const Grid: React.FC = () => {
           visualizeAlgorithm(true, newGrid, startPos, { row, col });
       }
     } else {
-      const newGrid = getNewGridWithWallToggled(currentGrid, row, col);
+      let newGrid;
+      if (activeTool === 'wall') {
+        newGrid = getNewGridWithWallToggled(currentGrid, row, col);
+      } else {
+        const weight = activeTool === 'weight-5' ? 5 : 10;
+        newGrid = getNewGridWithWeightToggled(currentGrid, row, col, weight);
+      }
       setGrid(newGrid);
-      // Optional: Update path instantly if drawing walls while path is finished?
-      // That might be cool but computationally expensive if dragging fast.
-      // Let's stick to start/end movement for now.
     }
   }, []);
 
@@ -648,6 +662,38 @@ const Grid: React.FC = () => {
         <button onClick={clearBoard} disabled={isRunning} className="btn">
           Clear Board
         </button>
+        <div className="tool-selector">
+          <label className={`tool-option ${activeTool === 'wall' ? 'active' : ''}`}>
+            <input
+              type="radio"
+              name="tool"
+              value="wall"
+              checked={activeTool === 'wall'}
+              onChange={() => setActiveTool('wall')}
+            />
+            Wall
+          </label>
+          <label className={`tool-option ${activeTool === 'weight-5' ? 'active' : ''}`}>
+            <input
+              type="radio"
+              name="tool"
+              value="weight-5"
+              checked={activeTool === 'weight-5'}
+              onChange={() => setActiveTool('weight-5')}
+            />
+            Forest (5)
+          </label>
+          <label className={`tool-option ${activeTool === 'weight-10' ? 'active' : ''}`}>
+            <input
+              type="radio"
+              name="tool"
+              value="weight-10"
+              checked={activeTool === 'weight-10'}
+              onChange={() => setActiveTool('weight-10')}
+            />
+            Water (10)
+          </label>
+        </div>
         {status && <div className="status-msg">{status}</div>}
         {metrics && (
           <div className="metrics">
@@ -680,6 +726,7 @@ const Grid: React.FC = () => {
                     isWall={isWall}
                     isVisited={isVisited}
                     isPath={isPath}
+                    weight={node.weight}
                     row={row}
                     onMouseDown={handleMouseDown}
                     onMouseEnter={handleMouseEnter}

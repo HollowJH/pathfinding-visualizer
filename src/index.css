@@ -16,6 +16,9 @@
   --accent-green: #00ff00;
   --accent-green-dim: rgba(0, 255, 0, 0.2);
 
+  --weight-5-color: #2d5a27;
+  --weight-10-color: #1e3a8a;
+
   --grid-line: #2a2f3e;
   --grid-line-transparent: rgba(42, 47, 62, 0.5);
   --wall-color: #3b4252;

@@ -27,6 +27,37 @@
   animation: wallAnimation 0.3s ease-out forwards;
 }
 
+.node-weight-5 {
+  background-color: var(--weight-5-color);
+  position: relative;
+}
+
+.node-weight-5::after {
+  content: '♣';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 14px;
+}
+
+.node-weight-10 {
+  background-color: var(--weight-10-color);
+  position: relative;
+}
+
+.node-weight-10::after {
+  content: '≈';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 18px;
+  font-weight: bold;
+}
+
 .node-visited {
   animation-name: visitedAnimation;
   animation-duration: 1.5s;

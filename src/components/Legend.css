@@ -61,3 +61,34 @@
   background-color: var(--bg-primary);
   outline: 1px solid var(--grid-line-transparent);
 }
+
+.node-weight-5-icon {
+  background-color: var(--weight-5-color);
+  position: relative;
+}
+
+.node-weight-5-icon::after {
+  content: '♣';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 10px;
+}
+
+.node-weight-10-icon {
+  background-color: var(--weight-10-color);
+  position: relative;
+}
+
+.node-weight-10-icon::after {
+  content: '≈';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 12px;
+  font-weight: bold;
+}

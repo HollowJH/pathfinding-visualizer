@@ -28,6 +28,14 @@ const Legend: React.FC = () => {
         <div className="node-icon node-unvisited-icon"></div>
         <span>Unvisited Node</span>
       </div>
+      <div className="legend-item">
+        <div className="node-icon node-weight-5-icon"></div>
+        <span>Forest (Cost: 5)</span>
+      </div>
+      <div className="legend-item">
+        <div className="node-icon node-weight-10-icon"></div>
+        <span>Water (Cost: 10)</span>
+      </div>
     </div>
   );
 };
