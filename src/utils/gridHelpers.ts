@@ -152,6 +152,7 @@ export const getNewGridWithStartMoved = (
 ): GridType => {
   const newGrid = [...grid];
 
+  // Optimization: Only clones the specific rows changed by the move to maintain immutability with minimal memory allocation.
   // Create a copy of the previous row
   const prevRowArray = [...newGrid[prevRow]];
   const prevNode = prevRowArray[prevCol];
@@ -217,8 +218,6 @@ export const getNewGridWithEndMoved = (
 };
 
 export const getNewGridWithRandomWalls = (grid: GridType): GridType => {
-  // Use map to create a full deep copy of the grid structure (arrays)
-  // while updating nodes
   return grid.map(row => row.map(node => {
     if (!node.isStart && !node.isEnd) {
       return {
@@ -266,6 +265,8 @@ export const getNewGridWithCarvedPath = (grid: GridType, passages: NodeData[]): 
 };
 
 // Bresenham's Line Algorithm to get all cells between two points
+// This is critical for interaction polish: it fills the "gaps" when a user moves their mouse
+// faster than the browser fires 'mousemove' events.
 export const getPointsOnLine = (r0: number, c0: number, r1: number, c1: number): { row: number, col: number }[] => {
   const points: { row: number, col: number }[] = [];
   const dx = Math.abs(c1 - c0);

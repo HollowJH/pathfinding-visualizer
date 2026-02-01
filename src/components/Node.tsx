@@ -15,6 +15,19 @@ interface NodeProps {
   onMouseUp: () => void;
 }
 
+/**
+ * Node Component
+ * --------------
+ * Represents a single cell in the grid.
+ *
+ * ENGINEERING NOTE: React.memo()
+ * We wrap this component in React.memo to prevent unnecessary re-renders.
+ * With a 50x25 grid (1250 nodes), re-rendering the entire grid on every mouse click
+ * would be prohibitively expensive. This ensures only the modified node updates.
+ *
+ * Note: For high-frequency updates (like path animation), we bypass React entirely
+ * and use direct DOM manipulation in Grid.tsx (see `animateShortestPath`).
+ */
 const Node: React.FC<NodeProps> = React.memo(({
   row,
   col,

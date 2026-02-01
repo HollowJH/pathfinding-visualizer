@@ -60,10 +60,13 @@ function processNeighbor(neighbor: NodeData, node: NodeData, finishNode: NodeDat
 
   // If we found a shorter path to this neighbor
   if (newDistance < neighbor.distance) {
-    neighbor.distance = newDistance;
-    // Dijkstra: h = 0
-    // A*: h = manhattanDistance
+    neighbor.distance = newDistance; // g(n): Cost from start to current
+
+    // Dijkstra: h(n) = 0 (Uniform Cost Search)
+    // A*: h(n) = Manhattan Distance (Admissible heuristic for 4-direction grid)
     neighbor.heuristic = type === 'dijkstra' ? 0 : manhattanDistance(neighbor, finishNode);
+
+    // f(n) = g(n) + h(n)
     neighbor.totalCost = neighbor.distance + neighbor.heuristic;
     neighbor.previousNode = node;
 

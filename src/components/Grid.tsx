@@ -38,6 +38,7 @@ const Grid: React.FC = () => {
   const [isPathFinished, setIsPathFinished] = useState(false);
 
   // Calculate initial dimensions based on window size
+  // This ensures the grid fits the viewport while maintaining a minimum size for usability
   const calculateDimensions = useCallback(() => {
     const nodeSize = 25;
     const gridPadding = 40;
@@ -213,6 +214,14 @@ const Grid: React.FC = () => {
     prevMouseRef.current = null;
   }, []);
 
+  /**
+   * HYBRID RENDERING ENGINE
+   * -----------------------
+   * The following animation functions bypass React's state/render cycle for performance.
+   * Updating React state for 2500+ nodes in a loop causes significant frame drops.
+   * By directly manipulating the DOM, we achieve 60fps performance while keeping
+   * the grid structure management in React.
+   */
   const animateShortestPath = useCallback((nodesInShortestPathOrder: NodeData[]) => {
     if (nodesInShortestPathOrder.length === 0) {
       setStatus('No Path Found!');

@@ -21,7 +21,11 @@ export class MinHeap {
     return 2 * i + 2;
   }
 
-  // Helper methods to swap nodes
+  /**
+   * Swap two nodes in the heap array.
+   * CRITICAL: Updates the .heapIndex property on the nodes themselves.
+   * This allows us to perform subsequent lookups/updates in O(1) time.
+   */
   swap(i1: number, i2: number): void {
     const temp = this.heap[i1];
     this.heap[i1] = this.heap[i2];
@@ -32,14 +36,20 @@ export class MinHeap {
     this.heap[i2].heapIndex = i2;
   }
 
-  // Insert a new node
+  /**
+   * O(log n) Insertion.
+   * Adds the node to the end and bubbles it up to its correct position.
+   */
   insert(node: NodeData): void {
     node.heapIndex = this.heap.length;
     this.heap.push(node);
     this.bubbleUp();
   }
 
-  // Remove and return the node with the lowest fCost (or hCost if tie)
+  /**
+   * O(log n) Removal.
+   * Removes and returns the node with the lowest totalCost (or heuristic if tie).
+   */
   extractMin(): NodeData | undefined {
     if (this.isEmpty()) return undefined;
 
@@ -66,6 +76,12 @@ export class MinHeap {
     return node.heapIndex !== -1;
   }
 
+  /**
+   * O(log n) Update.
+   * Because we track heapIndex on the node object itself, we can find it in O(1)
+   * and then just bubble it up or down as needed.
+   * Standard implementations without a map/index would take O(n) to find the node first.
+   */
   update(node: NodeData): void {
     if (node.heapIndex !== -1) {
       this.bubbleUp(node.heapIndex);

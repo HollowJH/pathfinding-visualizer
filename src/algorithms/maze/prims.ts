@@ -1,5 +1,21 @@
 import type { GridType, NodeData } from '../../types';
 
+/**
+ * Randomized Prim's Algorithm for Maze Generation
+ * -----------------------------------------------
+ * Generates an "organic" looking maze by treating the grid as a Minimum Spanning Tree (MST) problem.
+ *
+ * Approach:
+ * 1. Start with a grid full of walls.
+ * 2. Pick a cell, mark it as part of the maze, and add its neighbors to a "wall list".
+ * 3. While the wall list is not empty:
+ *    - Pick a random wall from the list.
+ *    - If the cell on the opposite side isn't in the maze yet:
+ *      - Make the wall a passage and mark the cell as part of the maze.
+ *      - Add the neighboring walls of the cell to the wall list.
+ *
+ * Result: A maze with many short dead ends and a branching structure, different from Recursive Division.
+ */
 // Returns the nodes that become passages (carved out) in order
 export function primsMaze(
   grid: GridType,

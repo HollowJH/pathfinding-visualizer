@@ -12,16 +12,20 @@ export const bidirectionalSearch = (
 } => {
   const visitedNodesInOrder: VisitedNode[] = [];
 
-  // Maps to track state separate from NodeData
+  // Maps to track state separate from NodeData properties.
+  // ENGINEERING NOTE: Unlike A*, we use external Maps here to track parent pointers.
+  // This allows the two searches (start-side and end-side) to proceed without
+  // overwriting each other's 'previousNode' references if they overlap or meet.
   const parentsStart = new Map<string, NodeData | null>();
   const parentsEnd = new Map<string, NodeData | null>();
   const visitedStart = new Set<string>();
   const visitedEnd = new Set<string>();
 
   // Initialize
-  // We don't modify node.distance/totalCost here to avoid polluting the objects
-  // since we are using external maps for the bi-directional state.
-  // This essentially implements Bi-directional BFS (unweighted).
+  // This implementation performs a Bi-directional Breadth-First Search (Unweighted).
+  // It expands outward from both the Start and End nodes layer by layer.
+  // Performance: O(b^(d/2)) where b is branching factor and d is distance.
+  // This is significantly faster than standard BFS O(b^d) for unweighted uniform grids.
 
   const startQueue: NodeData[] = [startNode];
   const endQueue: NodeData[] = [finishNode];

@@ -1,5 +1,19 @@
 import type { GridType, NodeData } from '../../types';
 
+/**
+ * Recursive Division Maze Generation
+ * ----------------------------------
+ * Generates a maze by recursively splitting the grid into chambers with walls.
+ *
+ * Approach:
+ * 1. Start with an empty grid (no walls).
+ * 2. Bisect the area with a wall (horizontal or vertical, based on aspect ratio).
+ * 3. Add a single "hole" in the wall to ensure connectivity.
+ * 4. Recursively repeat the process for the two new sub-chambers.
+ *
+ * Result: A structured, "room-like" maze with long corridors and clear geometric patterns.
+ * This algorithm is particularly fast and creates mazes that are easy to visualize being built.
+ */
 // Returns the walls in the order they were visited/created for animation
 export function recursiveDivisionMaze(
   grid: GridType,
