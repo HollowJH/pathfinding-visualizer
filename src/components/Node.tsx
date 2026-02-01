@@ -28,7 +28,7 @@ const Node: React.FC<NodeProps> = React.memo(({
   onMouseEnter,
   onMouseUp,
 }) => {
-  const extraClassName = isEnd
+  let extraClassName = isEnd
     ? 'node-end'
     : isStart
     ? 'node-start'
@@ -38,9 +38,11 @@ const Node: React.FC<NodeProps> = React.memo(({
     ? 'node-path'
     : isVisited
     ? 'node-visited'
-    : weight > 1
-    ? `node-weight-${weight}`
     : '';
+
+  if (weight > 1 && !isWall && !isStart && !isEnd) {
+    extraClassName += ` node-weight-${weight}`;
+  }
 
   return (
     <div

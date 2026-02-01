@@ -66,7 +66,30 @@ export const getNewGridWithWallToggled = (
   const newNode = {
     ...node,
     isWall: !node.isWall,
-    weight: 1, // Reset weight if wall is toggled (though typically wall overrides weight)
+    weight: 1, // Reset weight if wall is toggled
+  };
+  newRow[col] = newNode;
+  newGrid[row] = newRow;
+  return newGrid;
+};
+
+export const getNewGridWithWallSet = (
+  grid: GridType,
+  row: number,
+  col: number,
+  isWall: boolean
+): GridType => {
+  const newGrid = [...grid];
+  const newRow = [...newGrid[row]];
+  const node = newRow[col];
+
+  // Optimization: If it's already in the desired state, return original grid
+  if (node.isWall === isWall && node.weight === 1) return grid;
+
+  const newNode = {
+    ...node,
+    isWall: isWall,
+    weight: 1, // Walls always have weight 1 (technically infinity/unwalkable, but for data consistency)
   };
   newRow[col] = newNode;
   newGrid[row] = newRow;
@@ -91,6 +114,29 @@ export const getNewGridWithWeightToggled = (
     ...node,
     isWall: false,
     weight: newWeight,
+  };
+  newRow[col] = newNode;
+  newGrid[row] = newRow;
+  return newGrid;
+};
+
+export const getNewGridWithWeightSet = (
+  grid: GridType,
+  row: number,
+  col: number,
+  weight: number
+): GridType => {
+  const newGrid = [...grid];
+  const newRow = [...newGrid[row]];
+  const node = newRow[col];
+
+  // Optimization
+  if (node.weight === weight && !node.isWall) return grid;
+
+  const newNode = {
+    ...node,
+    isWall: false,
+    weight: weight,
   };
   newRow[col] = newNode;
   newGrid[row] = newRow;
@@ -216,5 +262,84 @@ export const getNewGridWithCarvedPath = (grid: GridType, passages: NodeData[]): 
       newGrid[row][col].isWall = false;
     }
   }
+  return newGrid;
+};
+
+// Bresenham's Line Algorithm to get all cells between two points
+export const getPointsOnLine = (r0: number, c0: number, r1: number, c1: number): { row: number, col: number }[] => {
+  const points: { row: number, col: number }[] = [];
+  const dx = Math.abs(c1 - c0);
+  const dy = Math.abs(r1 - r0);
+  const sx = c0 < c1 ? 1 : -1;
+  const sy = r0 < r1 ? 1 : -1;
+  let err = dx - dy;
+
+  let r = r0;
+  let c = c0;
+
+  while (true) {
+    points.push({ row: r, col: c });
+    if (r === r1 && c === c1) break;
+    const e2 = 2 * err;
+    if (e2 > -dy) {
+      err -= dy;
+      c += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      r += sy;
+    }
+  }
+  return points;
+};
+
+export const getNewGridWithBatchSet = (
+  grid: GridType,
+  points: { row: number; col: number }[],
+  type: 'wall' | 'weight',
+  value: number | boolean
+): GridType => {
+  // Deep copy only the rows we need to modify?
+  // For simplicity and safety, we start with a shallow copy of rows,
+  // then copy the specific rows we modify.
+  const newGrid = [...grid];
+
+  // Track modified rows to avoid re-cloning
+  const modifiedRows = new Set<number>();
+
+  for (const point of points) {
+    const { row, col } = point;
+    if (row < 0 || row >= grid.length || col < 0 || col >= grid[0].length) continue;
+
+    if (!modifiedRows.has(row)) {
+      newGrid[row] = [...newGrid[row]];
+      modifiedRows.add(row);
+    }
+
+    const node = newGrid[row][col];
+    // Skip start/end nodes
+    if (node.isStart || node.isEnd) continue;
+
+    if (type === 'wall') {
+      const isWall = value as boolean;
+      if (node.isWall !== isWall) {
+        newGrid[row][col] = {
+          ...node,
+          isWall: isWall,
+          weight: 1,
+        };
+      }
+    } else {
+      const weight = value as number;
+      if (node.weight !== weight || node.isWall) {
+        newGrid[row][col] = {
+          ...node,
+          isWall: false,
+          weight: weight,
+        };
+      }
+    }
+  }
+
   return newGrid;
 };

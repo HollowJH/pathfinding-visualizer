@@ -2,14 +2,16 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Node from './Node';
 import {
   getInitialGrid,
-  getNewGridWithWallToggled,
   getNewGridWithStartMoved,
   getNewGridWithEndMoved,
   getNewGridWithRandomWalls,
   getNewGridWithMaze,
   getNewGridFullOfWalls,
   getNewGridWithCarvedPath,
-  getNewGridWithWeightToggled,
+  getNewGridWithWallSet,
+  getNewGridWithWeightSet,
+  getPointsOnLine,
+  getNewGridWithBatchSet,
 } from '../utils/gridHelpers';
 import { recursiveDivisionMaze } from '../algorithms/maze/recursiveDivision';
 import { primsMaze } from '../algorithms/maze/prims';
@@ -65,6 +67,12 @@ const Grid: React.FC = () => {
   // Store initial dimensions in a ref to persist them for resets
   const initialDims = useRef(calculateDimensions());
 
+  // Track the current drag action (adding/removing walls or specific weights)
+  const dragActionRef = useRef<{ type: 'wall'; value: boolean } | { type: 'weight'; value: number } | null>(null);
+
+  // Track previous mouse position for interpolation
+  const prevMouseRef = useRef<{ row: number, col: number } | null>(null);
+
   const [startNodePos, setStartNodePos] = useState({
     row: initialDims.current.startRow,
     col: initialDims.current.startCol
@@ -113,6 +121,10 @@ const Grid: React.FC = () => {
     const { grid: currentGrid, isRunning: running, activeTool } = stateRef.current;
     if (running) return;
     const node = currentGrid[row][col];
+
+    // Reset previous position on new click
+    prevMouseRef.current = { row, col };
+
     if (node.isStart) {
       setIsMovingStart(true);
       setIsMousePressed(true);
@@ -122,10 +134,15 @@ const Grid: React.FC = () => {
     } else {
       let newGrid;
       if (activeTool === 'wall') {
-        newGrid = getNewGridWithWallToggled(currentGrid, row, col);
+        const shouldAddWall = !node.isWall;
+        dragActionRef.current = { type: 'wall', value: shouldAddWall };
+        newGrid = getNewGridWithWallSet(currentGrid, row, col, shouldAddWall);
       } else {
-        const weight = activeTool === 'weight-5' ? 5 : 10;
-        newGrid = getNewGridWithWeightToggled(currentGrid, row, col, weight);
+        const targetWeight = activeTool === 'weight-5' ? 5 : 10;
+        const shouldAddWeight = node.weight !== targetWeight;
+        const newWeight = shouldAddWeight ? targetWeight : 1;
+        dragActionRef.current = { type: 'weight', value: newWeight };
+        newGrid = getNewGridWithWeightSet(currentGrid, row, col, newWeight);
       }
       setGrid(newGrid);
       setIsMousePressed(true);
@@ -141,12 +158,12 @@ const Grid: React.FC = () => {
       isMovingEnd: movingEnd,
       startNodePos: startPos,
       endNodePos: endPos,
-      activeTool,
     } = stateRef.current;
 
     if (!mousePressed || running) return;
 
     if (movingStart) {
+      prevMouseRef.current = { row, col }; // Update position
       if (row === endPos.row && col === endPos.col) return;
       const newGrid = getNewGridWithStartMoved(currentGrid, row, col, startPos.row, startPos.col);
       setGrid(newGrid);
@@ -155,6 +172,7 @@ const Grid: React.FC = () => {
           visualizeAlgorithm(true, newGrid, { row, col }, endPos);
       }
     } else if (movingEnd) {
+      prevMouseRef.current = { row, col }; // Update position
       if (row === startPos.row && col === startPos.col) return;
       const newGrid = getNewGridWithEndMoved(currentGrid, row, col, endPos.row, endPos.col);
       setGrid(newGrid);
@@ -163,13 +181,26 @@ const Grid: React.FC = () => {
           visualizeAlgorithm(true, newGrid, startPos, { row, col });
       }
     } else {
-      let newGrid;
-      if (activeTool === 'wall') {
-        newGrid = getNewGridWithWallToggled(currentGrid, row, col);
-      } else {
-        const weight = activeTool === 'weight-5' ? 5 : 10;
-        newGrid = getNewGridWithWeightToggled(currentGrid, row, col, weight);
-      }
+      // Use the cached drag action to determine what to do
+      const action = dragActionRef.current;
+      if (!action) return;
+
+      // Get points between previous mouse position and current
+      const points = prevMouseRef.current
+        ? getPointsOnLine(prevMouseRef.current.row, prevMouseRef.current.col, row, col)
+        : [{ row, col }];
+
+      // Update prev ref
+      prevMouseRef.current = { row, col };
+
+      // Apply batch update
+      const newGrid = getNewGridWithBatchSet(
+        currentGrid,
+        points,
+        action.type,
+        action.value
+      );
+
       setGrid(newGrid);
     }
   }, []);
@@ -178,6 +209,8 @@ const Grid: React.FC = () => {
     setIsMousePressed(false);
     setIsMovingStart(false);
     setIsMovingEnd(false);
+    dragActionRef.current = null;
+    prevMouseRef.current = null;
   }, []);
 
   const animateShortestPath = useCallback((nodesInShortestPathOrder: NodeData[]) => {
@@ -200,7 +233,8 @@ const Grid: React.FC = () => {
       if (!node.isStart && !node.isEnd) {
         const element = document.getElementById(`node-${node.row}-${node.col}`);
         if (element) {
-          element.className = 'node node-path';
+          const weightClass = node.weight > 1 ? ` node-weight-${node.weight}` : '';
+          element.className = `node node-path${weightClass}`;
         }
       }
       i++;
@@ -220,7 +254,8 @@ const Grid: React.FC = () => {
       if (!node.isStart && !node.isEnd) {
         const element = document.getElementById(`node-${node.row}-${node.col}`);
         if (element) {
-          element.className = 'node node-visited';
+          const weightClass = node.weight > 1 ? ` node-weight-${node.weight}` : '';
+          element.className = `node node-visited${weightClass}`;
         }
       }
       i++;
@@ -240,7 +275,10 @@ const Grid: React.FC = () => {
       if (!node.isStart && !node.isEnd) {
         const element = document.getElementById(`node-${node.row}-${node.col}`);
         if (element) {
-          element.className = side === 'start' ? 'node node-visited-start' : 'node node-visited-end';
+          const weightClass = node.weight > 1 ? ` node-weight-${node.weight}` : '';
+          element.className = side === 'start'
+            ? `node node-visited-start${weightClass}`
+            : `node node-visited-end${weightClass}`;
         }
       }
       i++;
@@ -274,7 +312,10 @@ const Grid: React.FC = () => {
         const node = currentGrid[row][col];
         if (!node.isStart && !node.isEnd && !node.isWall) {
              const element = document.getElementById(`node-${row}-${col}`);
-             if (element) element.className = 'node';
+             if (element) {
+               const weightClass = node.weight > 1 ? ` node-weight-${node.weight}` : '';
+               element.className = `node${weightClass}`;
+             }
         }
       }
     }
@@ -284,7 +325,10 @@ const Grid: React.FC = () => {
         for (const node of visitedNodesInOrder as NodeData[]) {
             if (!node.isStart && !node.isEnd) {
                 const element = document.getElementById(`node-${node.row}-${node.col}`);
-                if (element) element.className = 'node node-visited node-instant';
+                if (element) {
+                  const weightClass = node.weight > 1 ? ` node-weight-${node.weight}` : '';
+                  element.className = `node node-visited node-instant${weightClass}`;
+                }
             }
         }
     } else {
@@ -293,9 +337,10 @@ const Grid: React.FC = () => {
             if (!node.isStart && !node.isEnd) {
                 const element = document.getElementById(`node-${node.row}-${node.col}`);
                 if (element) {
+                    const weightClass = node.weight > 1 ? ` node-weight-${node.weight}` : '';
                     element.className = side === 'start'
-                        ? 'node node-visited-start node-instant'
-                        : 'node node-visited-end node-instant';
+                        ? `node node-visited-start node-instant${weightClass}`
+                        : `node node-visited-end node-instant${weightClass}`;
                 }
             }
         }
@@ -309,7 +354,10 @@ const Grid: React.FC = () => {
         for (const node of nodesInShortestPathOrder) {
             if (!node.isStart && !node.isEnd) {
                 const element = document.getElementById(`node-${node.row}-${node.col}`);
-                if (element) element.className = 'node node-path node-instant';
+                if (element) {
+                  const weightClass = node.weight > 1 ? ` node-weight-${node.weight}` : '';
+                  element.className = `node node-path node-instant${weightClass}`;
+                }
             }
         }
     }
@@ -514,7 +562,10 @@ const Grid: React.FC = () => {
                 if (node.isStart) element.className = 'node node-start';
                 else if (node.isEnd) element.className = 'node node-end';
                 else if (node.isWall) element.className = 'node node-wall';
-                else element.className = 'node';
+                else {
+                  const weightClass = node.weight > 1 ? ` node-weight-${node.weight}` : '';
+                  element.className = `node${weightClass}`;
+                }
                 }
             }
         }
@@ -585,7 +636,10 @@ const Grid: React.FC = () => {
           if (node.isStart) element.className = 'node node-start';
           else if (node.isEnd) element.className = 'node node-end';
           else if (node.isWall) element.className = 'node node-wall';
-          else element.className = 'node';
+          else {
+            const weightClass = node.weight > 1 ? ` node-weight-${node.weight}` : '';
+            element.className = `node${weightClass}`;
+          }
         }
       }
     }
