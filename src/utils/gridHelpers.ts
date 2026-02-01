@@ -1,18 +1,31 @@
 import type { NodeData, GridType } from '../types';
 
-export const START_NODE_ROW = 10;
-export const START_NODE_COL = 15;
-export const FINISH_NODE_ROW = 10;
-export const FINISH_NODE_COL = 35;
-export const GRID_ROWS = 20;
-export const GRID_COLS = 50;
+export const DEFAULT_START_NODE_ROW = 10;
+export const DEFAULT_START_NODE_COL = 15;
+export const DEFAULT_FINISH_NODE_ROW = 10;
+export const DEFAULT_FINISH_NODE_COL = 35;
+export const DEFAULT_GRID_ROWS = 20;
+export const DEFAULT_GRID_COLS = 50;
 
-export const createNode = (col: number, row: number): NodeData => {
+// Re-export for compatibility with existing imports, though we should migrate them
+export const START_NODE_ROW = DEFAULT_START_NODE_ROW;
+export const START_NODE_COL = DEFAULT_START_NODE_COL;
+export const FINISH_NODE_ROW = DEFAULT_FINISH_NODE_ROW;
+export const FINISH_NODE_COL = DEFAULT_FINISH_NODE_COL;
+export const GRID_ROWS = DEFAULT_GRID_ROWS;
+export const GRID_COLS = DEFAULT_GRID_COLS;
+
+export const createNode = (
+  col: number,
+  row: number,
+  startNode: { row: number, col: number } = { row: START_NODE_ROW, col: START_NODE_COL },
+  finishNode: { row: number, col: number } = { row: FINISH_NODE_ROW, col: FINISH_NODE_COL }
+): NodeData => {
   return {
     col,
     row,
-    isStart: row === START_NODE_ROW && col === START_NODE_COL,
-    isEnd: row === FINISH_NODE_ROW && col === FINISH_NODE_COL,
+    isStart: row === startNode.row && col === startNode.col,
+    isEnd: row === finishNode.row && col === finishNode.col,
     isWall: false,
     isVisited: false,
     isPath: false,
@@ -24,12 +37,17 @@ export const createNode = (col: number, row: number): NodeData => {
   };
 };
 
-export const getInitialGrid = (): GridType => {
+export const getInitialGrid = (
+  rows: number = GRID_ROWS,
+  cols: number = GRID_COLS,
+  startNode: { row: number, col: number } = { row: START_NODE_ROW, col: START_NODE_COL },
+  finishNode: { row: number, col: number } = { row: FINISH_NODE_ROW, col: FINISH_NODE_COL }
+): GridType => {
   const grid: GridType = [];
-  for (let row = 0; row < GRID_ROWS; row++) {
+  for (let row = 0; row < rows; row++) {
     const currentRow: NodeData[] = [];
-    for (let col = 0; col < GRID_COLS; col++) {
-      currentRow.push(createNode(col, row));
+    for (let col = 0; col < cols; col++) {
+      currentRow.push(createNode(col, row, startNode, finishNode));
     }
     grid.push(currentRow);
   }
@@ -146,6 +164,31 @@ export const getNewGridWithMaze = (grid: GridType, walls: NodeData[]): GridType 
     const { row, col } = wall;
     const node = newGrid[row][col];
     node.isWall = true;
+  }
+  return newGrid;
+};
+
+export const getNewGridFullOfWalls = (grid: GridType): GridType => {
+  return grid.map(row => row.map(node => {
+    if (!node.isStart && !node.isEnd) {
+      return {
+        ...node,
+        isWall: true,
+      };
+    }
+    return { ...node, isWall: false };
+  }));
+};
+
+export const getNewGridWithCarvedPath = (grid: GridType, passages: NodeData[]): GridType => {
+  // Deepish copy
+  const newGrid = grid.map(row => row.map(node => ({ ...node })));
+
+  for (const passage of passages) {
+    const { row, col } = passage;
+    if (!newGrid[row][col].isStart && !newGrid[row][col].isEnd) {
+      newGrid[row][col].isWall = false;
+    }
   }
   return newGrid;
 };

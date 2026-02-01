@@ -3,7 +3,7 @@ import { bidirectionalSearch, getNodesInBidirectionalPathOrder } from '../algori
 import type { PathfindingRequest, PathfindingResponse, NodeData, VisitedNode } from '../types';
 
 self.onmessage = (e: MessageEvent<PathfindingRequest>) => {
-  const { grid, startNode, finishNode, algorithm } = e.data;
+  const { grid, startNode, finishNode, algorithm, isInstant } = e.data;
 
   const startTime = performance.now();
 
@@ -58,7 +58,8 @@ self.onmessage = (e: MessageEvent<PathfindingRequest>) => {
       timeTaken,
       nodesVisited: visitedNodesInOrder.length,
       pathLength: nodesInShortestPathOrder.length
-    }
+    },
+    isInstant // Pass back the flag
   };
 
   self.postMessage(response);

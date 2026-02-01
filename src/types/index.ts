@@ -25,6 +25,7 @@ export interface PathfindingRequest {
   startNode: NodeData;
   finishNode: NodeData;
   algorithm: 'astar' | 'bidirectional';
+  isInstant?: boolean;
 }
 
 export interface PathfindingResponse {
@@ -35,4 +36,5 @@ export interface PathfindingResponse {
     nodesVisited: number;
     pathLength: number;
   };
+  isInstant?: boolean;
 }

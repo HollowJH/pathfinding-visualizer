@@ -3,48 +3,61 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 20px;
-  margin: 20px 0;
-  padding: 10px;
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  margin: 0 0 20px 0;
+  padding: 15px 25px;
+  background-color: var(--bg-panel-transparent);
+  backdrop-filter: blur(5px);
+  border: 1px solid var(--grid-line);
+  border-left: 4px solid var(--accent-magenta);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  width: 100%;
+  max-width: 1400px;
+  box-sizing: border-box;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-family: Arial, sans-serif;
-  font-size: 14px;
-  color: #333;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
 .node-icon {
   width: 20px;
   height: 20px;
-  border: 1px solid rgb(175, 216, 248);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .node-start-icon {
-  background-color: green;
+  background-color: var(--accent-green);
+  box-shadow: 0 0 10px var(--accent-green);
 }
 
 .node-end-icon {
-  background-color: red;
+  background-color: var(--accent-magenta);
+  box-shadow: 0 0 10px var(--accent-magenta);
 }
 
 .node-wall-icon {
-  background-color: rgb(12, 53, 71);
+  background-color: var(--wall-color);
+  outline: 1px solid var(--wall-outline);
 }
 
 .node-visited-icon {
-  background-color: rgba(0, 190, 218, 0.75);
+  background-color: rgba(0, 240, 255, 0.5);
+  outline: 1px solid var(--accent-cyan);
 }
 
 .node-path-icon {
-  background-color: rgb(255, 254, 106);
+  background-color: var(--accent-yellow);
+  box-shadow: 0 0 10px var(--accent-yellow);
 }
 
 .node-unvisited-icon {
-  background-color: white;
+  background-color: var(--bg-primary);
+  outline: 1px solid var(--grid-line-transparent);
 }

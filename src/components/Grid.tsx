@@ -7,12 +7,11 @@ import {
   getNewGridWithEndMoved,
   getNewGridWithRandomWalls,
   getNewGridWithMaze,
-  START_NODE_ROW,
-  START_NODE_COL,
-  FINISH_NODE_ROW,
-  FINISH_NODE_COL,
+  getNewGridFullOfWalls,
+  getNewGridWithCarvedPath,
 } from '../utils/gridHelpers';
 import { recursiveDivisionMaze } from '../algorithms/maze/recursiveDivision';
+import { primsMaze } from '../algorithms/maze/prims';
 import type { GridType, NodeData, VisitedNode, PathfindingRequest, PathfindingResponse } from '../types';
 import './Grid.css';
 
@@ -27,12 +26,51 @@ const Grid: React.FC = () => {
   const [isMousePressed, setIsMousePressed] = useState(false);
   const [isMovingStart, setIsMovingStart] = useState(false);
   const [isMovingEnd, setIsMovingEnd] = useState(false);
-  const [startNodePos, setStartNodePos] = useState({ row: START_NODE_ROW, col: START_NODE_COL });
-  const [endNodePos, setEndNodePos] = useState({ row: FINISH_NODE_ROW, col: FINISH_NODE_COL });
   const [isRunning, setIsRunning] = useState(false);
   const [algorithm, setAlgorithm] = useState<'astar' | 'bidirectional'>('astar');
+  const [mazeAlgorithm, setMazeAlgorithm] = useState<'recursive-division' | 'prims'>('recursive-division');
   const [status, setStatus] = useState<string>('');
   const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [isPathFinished, setIsPathFinished] = useState(false);
+
+  // Calculate initial dimensions based on window size
+  const calculateDimensions = useCallback(() => {
+    const nodeSize = 25;
+    const gridPadding = 40;
+    const controlsHeight = 300; // Header + Controls + Padding estimation
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+
+    let cols = Math.floor((width - gridPadding) / nodeSize);
+    let rows = Math.floor((height - controlsHeight) / nodeSize);
+
+    // Bounds
+    const maxCols = 50;
+    const maxRows = 25;
+
+    cols = Math.max(10, Math.min(maxCols, cols));
+    rows = Math.max(10, Math.min(maxRows, rows));
+
+    const startRow = Math.floor(rows / 2);
+    const startCol = Math.floor(cols * 0.15);
+    const endRow = Math.floor(rows / 2);
+    const endCol = Math.floor(cols * 0.85);
+
+    return { rows, cols, startRow, startCol, endRow, endCol };
+  }, []);
+
+  // Store initial dimensions in a ref to persist them for resets
+  const initialDims = useRef(calculateDimensions());
+
+  const [startNodePos, setStartNodePos] = useState({
+    row: initialDims.current.startRow,
+    col: initialDims.current.startCol
+  });
+  const [endNodePos, setEndNodePos] = useState({
+    row: initialDims.current.endRow,
+    col: initialDims.current.endCol
+  });
 
   const workerRef = useRef<Worker | null>(null);
   const stateRef = useRef({
@@ -46,6 +84,8 @@ const Grid: React.FC = () => {
     algorithm,
     status,
     metrics,
+    isPathFinished,
+    mazeAlgorithm,
   });
 
   useEffect(() => {
@@ -60,33 +100,10 @@ const Grid: React.FC = () => {
       algorithm,
       status,
       metrics,
+      isPathFinished,
+      mazeAlgorithm,
     };
-  }, [grid, isMousePressed, isMovingStart, isMovingEnd, startNodePos, endNodePos, isRunning, algorithm, status, metrics]);
-
-  useEffect(() => {
-    // Initialize Web Worker
-    workerRef.current = new Worker(new URL('../workers/pathfindingWorker.ts', import.meta.url), { type: 'module' });
-
-    workerRef.current.onmessage = (e: MessageEvent<PathfindingResponse>) => {
-      const { visitedNodesInOrder, nodesInShortestPathOrder, metrics } = e.data;
-
-      setMetrics(metrics);
-      const { algorithm } = stateRef.current;
-
-      if (algorithm === 'astar') {
-        animateAStar(visitedNodesInOrder as NodeData[], nodesInShortestPathOrder);
-      } else {
-        animateBidirectional(visitedNodesInOrder as VisitedNode[], nodesInShortestPathOrder);
-      }
-    };
-
-    const initialGrid = getInitialGrid();
-    setGrid(initialGrid);
-
-    return () => {
-      workerRef.current?.terminate();
-    };
-  }, []);
+  }, [grid, isMousePressed, isMovingStart, isMovingEnd, startNodePos, endNodePos, isRunning, algorithm, status, metrics, isPathFinished, mazeAlgorithm]);
 
   const handleMouseDown = useCallback((row: number, col: number) => {
     const { grid: currentGrid, isRunning: running } = stateRef.current;
@@ -123,14 +140,23 @@ const Grid: React.FC = () => {
       const newGrid = getNewGridWithStartMoved(currentGrid, row, col, startPos.row, startPos.col);
       setGrid(newGrid);
       setStartNodePos({ row, col });
+      if (stateRef.current.isPathFinished) {
+          visualizeAlgorithm(true, newGrid, { row, col }, endPos);
+      }
     } else if (movingEnd) {
       if (row === startPos.row && col === startPos.col) return;
       const newGrid = getNewGridWithEndMoved(currentGrid, row, col, endPos.row, endPos.col);
       setGrid(newGrid);
       setEndNodePos({ row, col });
+      if (stateRef.current.isPathFinished) {
+          visualizeAlgorithm(true, newGrid, startPos, { row, col });
+      }
     } else {
       const newGrid = getNewGridWithWallToggled(currentGrid, row, col);
       setGrid(newGrid);
+      // Optional: Update path instantly if drawing walls while path is finished?
+      // That might be cool but computationally expensive if dragging fast.
+      // Let's stick to start/end movement for now.
     }
   }, []);
 
@@ -140,7 +166,36 @@ const Grid: React.FC = () => {
     setIsMovingEnd(false);
   }, []);
 
-  const animateAStar = (visitedNodesInOrder: NodeData[], nodesInShortestPathOrder: NodeData[]) => {
+  const animateShortestPath = useCallback((nodesInShortestPathOrder: NodeData[]) => {
+    if (nodesInShortestPathOrder.length === 0) {
+      setStatus('No Path Found!');
+      setIsRunning(false);
+      setIsPathFinished(true); // Even if no path, we consider the attempt finished
+      return;
+    }
+
+    let i = 0;
+    const animate = () => {
+      if (i >= nodesInShortestPathOrder.length) {
+        setIsRunning(false);
+        setIsPathFinished(true);
+        setStatus('Path Found!');
+        return;
+      }
+      const node = nodesInShortestPathOrder[i];
+      if (!node.isStart && !node.isEnd) {
+        const element = document.getElementById(`node-${node.row}-${node.col}`);
+        if (element) {
+          element.className = 'node node-path';
+        }
+      }
+      i++;
+      setTimeout(animate, 50);
+    };
+    animate();
+  }, []);
+
+  const animateAStar = useCallback((visitedNodesInOrder: NodeData[], nodesInShortestPathOrder: NodeData[]) => {
     let i = 0;
     const animate = () => {
       if (i >= visitedNodesInOrder.length) {
@@ -158,9 +213,9 @@ const Grid: React.FC = () => {
       setTimeout(animate, 10);
     };
     animate();
-  };
+  }, [animateShortestPath]);
 
-  const animateBidirectional = (visitedNodesInOrder: VisitedNode[], nodesInShortestPathOrder: NodeData[]) => {
+  const animateBidirectional = useCallback((visitedNodesInOrder: VisitedNode[], nodesInShortestPathOrder: NodeData[]) => {
     let i = 0;
     const animate = () => {
       if (i >= visitedNodesInOrder.length) {
@@ -178,112 +233,254 @@ const Grid: React.FC = () => {
       setTimeout(animate, 10);
     };
     animate();
-  };
+  }, [animateShortestPath]);
 
-  const animateShortestPath = (nodesInShortestPathOrder: NodeData[]) => {
-    if (nodesInShortestPathOrder.length === 0) {
-      setStatus('No Path Found!');
-      setIsRunning(false);
-      return;
-    }
+  const drawInstantPath = useCallback((visitedNodesInOrder: NodeData[] | VisitedNode[], nodesInShortestPathOrder: NodeData[], algorithm: 'astar' | 'bidirectional') => {
+    // Clear previous path/visited status first (visually)
+    // We can do this by iterating over the grid, or just relying on the class updates below if we are thorough.
+    // Ideally, we should clean the board visuals first to avoid artifacts.
+    // However, since we are dragging, we might want to just overwrite classes.
 
-    let i = 0;
-    const animate = () => {
-      if (i >= nodesInShortestPathOrder.length) {
-        setIsRunning(false);
-        setStatus('Path Found!');
-        return;
-      }
-      const node = nodesInShortestPathOrder[i];
-      if (!node.isStart && !node.isEnd) {
-        const element = document.getElementById(`node-${node.row}-${node.col}`);
-        if (element) {
-          element.className = 'node node-path';
+    // 1. Reset all non-start/end/wall nodes to default state visually
+    // This might be expensive to do on every mouse move if we iterate the whole DOM.
+    // Instead, let's just rely on the fact that we are updating the grid state and re-rendering?
+    // No, we are manipulating DOM directly for performance.
+    // So we should probably clear the old path.
+    // But since we don't track the *previous* path nodes easily without state, let's iterate all nodes?
+    // Or maybe just the ones that were visited?
+    // For now, let's try just updating the classes of the new result.
+    // Actually, if the path changes, old path nodes need to be cleared.
+    // So we definitely need to clear the board visuals (except walls/start/end).
+
+    const { grid: currentGrid } = stateRef.current;
+
+    // Fast clear of visual state
+    for (let row = 0; row < currentGrid.length; row++) {
+      for (let col = 0; col < currentGrid[0].length; col++) {
+        const node = currentGrid[row][col];
+        if (!node.isStart && !node.isEnd && !node.isWall) {
+             const element = document.getElementById(`node-${row}-${col}`);
+             if (element) element.className = 'node';
         }
       }
-      i++;
-      setTimeout(animate, 50);
+    }
+
+    // Draw visited nodes
+    if (algorithm === 'astar') {
+        for (const node of visitedNodesInOrder as NodeData[]) {
+            if (!node.isStart && !node.isEnd) {
+                const element = document.getElementById(`node-${node.row}-${node.col}`);
+                if (element) element.className = 'node node-visited node-instant';
+            }
+        }
+    } else {
+        for (const item of visitedNodesInOrder as VisitedNode[]) {
+            const { node, side } = item;
+            if (!node.isStart && !node.isEnd) {
+                const element = document.getElementById(`node-${node.row}-${node.col}`);
+                if (element) {
+                    element.className = side === 'start'
+                        ? 'node node-visited-start node-instant'
+                        : 'node node-visited-end node-instant';
+                }
+            }
+        }
+    }
+
+    // Draw shortest path
+    if (nodesInShortestPathOrder.length === 0) {
+        setStatus('No Path Found!');
+    } else {
+        setStatus('Path Found!');
+        for (const node of nodesInShortestPathOrder) {
+            if (!node.isStart && !node.isEnd) {
+                const element = document.getElementById(`node-${node.row}-${node.col}`);
+                if (element) element.className = 'node node-path node-instant';
+            }
+        }
+    }
+  }, []);
+
+  useEffect(() => {
+    // Initialize Web Worker
+    workerRef.current = new Worker(new URL('../workers/pathfindingWorker.ts', import.meta.url), { type: 'module' });
+
+    workerRef.current.onmessage = (e: MessageEvent<PathfindingResponse>) => {
+      const { visitedNodesInOrder, nodesInShortestPathOrder, metrics, isInstant } = e.data;
+
+      setMetrics(metrics);
+      const { algorithm } = stateRef.current;
+
+      if (isInstant) {
+        drawInstantPath(visitedNodesInOrder, nodesInShortestPathOrder, algorithm);
+      } else {
+          if (algorithm === 'astar') {
+            animateAStar(visitedNodesInOrder as NodeData[], nodesInShortestPathOrder);
+          } else {
+            animateBidirectional(visitedNodesInOrder as VisitedNode[], nodesInShortestPathOrder);
+          }
+      }
     };
-    animate();
-  };
+
+    const initialGrid = getInitialGrid(
+      initialDims.current.rows,
+      initialDims.current.cols,
+      { row: initialDims.current.startRow, col: initialDims.current.startCol },
+      { row: initialDims.current.endRow, col: initialDims.current.endCol }
+    );
+    setGrid(initialGrid);
+
+    return () => {
+      workerRef.current?.terminate();
+    };
+  }, [animateAStar, animateBidirectional, drawInstantPath]);
 
   const animateMaze = (walls: NodeData[]) => {
     let i = 0;
+    const batchSize = 20;
+
     const animate = () => {
       if (i >= walls.length) {
         setIsRunning(false);
         setStatus('Maze Generated!');
+        const finalGrid = getNewGridWithMaze(stateRef.current.grid, walls);
+        setGrid(finalGrid);
         return;
       }
-      const wall = walls[i];
-      const newGrid = getNewGridWithWallToggled(stateRef.current.grid, wall.row, wall.col);
-      stateRef.current.grid = newGrid; // Update ref for immediate access
 
-      const element = document.getElementById(`node-${wall.row}-${wall.col}`);
-      if (element) {
-        element.className = 'node node-wall';
+      const end = Math.min(i + batchSize, walls.length);
+
+      for (let j = i; j < end; j++) {
+        const wall = walls[j];
+        const element = document.getElementById(`node-${wall.row}-${wall.col}`);
+        if (element) {
+          element.className = 'node node-wall';
+        }
       }
 
-      i++;
+      i = end;
+      setTimeout(animate, 10);
+    };
+
+    animate();
+  };
+
+  const animateMazeCarving = (passages: NodeData[]) => {
+    let i = 0;
+    const batchSize = 20;
+
+    const animate = () => {
+      if (i >= passages.length) {
+        setIsRunning(false);
+        setStatus('Maze Generated!');
+        const finalGrid = getNewGridWithCarvedPath(stateRef.current.grid, passages);
+        setGrid(finalGrid);
+        return;
+      }
+
+      const end = Math.min(i + batchSize, passages.length);
+
+      for (let j = i; j < end; j++) {
+        const passage = passages[j];
+        if (!passage.isStart && !passage.isEnd) {
+            const element = document.getElementById(`node-${passage.row}-${passage.col}`);
+            if (element) {
+                element.className = 'node';
+            }
+        }
+      }
+
+      i = end;
       setTimeout(animate, 10);
     };
     animate();
-
-    // After animation, update React state to persist changes
-    // We do this at the end to avoid re-rendering during animation
-    setTimeout(() => {
-        const finalGrid = getNewGridWithMaze(grid, walls);
-        setGrid(finalGrid);
-    }, 10 * walls.length);
   };
 
   const generateMaze = () => {
     if (isRunning) return;
+    setIsPathFinished(false);
 
-    // Reset grid but keep start/end positions
-    const cleanGrid = grid.map(row => row.map(node => ({
-      ...node,
-      isWall: false,
-      isVisited: false,
-      isPath: false,
-      distance: Infinity,
-      totalCost: Infinity,
-      previousNode: null,
-      heapIndex: -1
-    })));
+    const { mazeAlgorithm } = stateRef.current;
+    let initialMazeGrid: GridType;
+
+    if (mazeAlgorithm === 'prims') {
+        const baseGrid = grid.map(row => row.map(node => ({
+            ...node,
+            isVisited: false,
+            isPath: false,
+            distance: Infinity,
+            totalCost: Infinity,
+            previousNode: null,
+            heapIndex: -1
+        })));
+        initialMazeGrid = getNewGridFullOfWalls(baseGrid);
+    } else {
+        initialMazeGrid = grid.map(row => row.map(node => ({
+            ...node,
+            isWall: false,
+            isVisited: false,
+            isPath: false,
+            distance: Infinity,
+            totalCost: Infinity,
+            previousNode: null,
+            heapIndex: -1
+        })));
+    }
 
     // Clear DOM classes
     for (let row = 0; row < grid.length; row++) {
       for (let col = 0; col < grid[0].length; col++) {
-        const node = grid[row][col];
+        const node = initialMazeGrid[row][col];
         const element = document.getElementById(`node-${row}-${col}`);
         if (element) {
            if (node.isStart) element.className = 'node node-start';
            else if (node.isEnd) element.className = 'node node-end';
+           else if (node.isWall) element.className = 'node node-wall';
            else element.className = 'node';
         }
       }
     }
 
-    setGrid(cleanGrid);
+    setGrid(initialMazeGrid);
     setStatus('Generating Maze...');
     setIsRunning(true);
 
-    const startNode = cleanGrid[startNodePos.row][startNodePos.col];
-    const finishNode = cleanGrid[endNodePos.row][endNodePos.col];
-    const walls = recursiveDivisionMaze(cleanGrid, startNode, finishNode);
-    animateMaze(walls);
+    const startNode = initialMazeGrid[startNodePos.row][startNodePos.col];
+    const finishNode = initialMazeGrid[endNodePos.row][endNodePos.col];
+
+    if (mazeAlgorithm === 'prims') {
+        const passages = primsMaze(initialMazeGrid, startNode, finishNode);
+        stateRef.current.grid = initialMazeGrid;
+        animateMazeCarving(passages);
+    } else {
+        const walls = recursiveDivisionMaze(initialMazeGrid, startNode, finishNode);
+        stateRef.current.grid = initialMazeGrid;
+        animateMaze(walls);
+    }
   };
 
-  const visualizeAlgorithm = () => {
-    if (isRunning) return;
-    setIsRunning(true);
-    setStatus('Searching...');
+  const visualizeAlgorithm = (
+    isInstant = false,
+    gridOverride?: GridType,
+    startNodePosOverride?: { row: number; col: number },
+    endNodePosOverride?: { row: number; col: number }
+  ) => {
+    if (isRunning && !isInstant) return;
+    if (!isInstant) {
+        setIsRunning(true);
+        setIsPathFinished(false);
+    }
+    setStatus(isInstant ? 'Updating...' : 'Searching...');
 
     const { algorithm: currentAlgorithm } = stateRef.current;
 
+    // Use overrides if provided, otherwise use current state
+    const currentGrid = gridOverride || grid;
+    const currentStartPos = startNodePosOverride || startNodePos;
+    const currentEndPos = endNodePosOverride || endNodePos;
+
     // Reset visited/path visuals
-    const cleanGrid = grid.map(row => row.map(node => ({
+    const cleanGrid = currentGrid.map(row => row.map(node => ({
       ...node,
       isVisited: false,
       isPath: false,
@@ -293,34 +490,38 @@ const Grid: React.FC = () => {
       heapIndex: -1
     })));
 
-    for (let row = 0; row < grid.length; row++) {
-        for (let col = 0; col < grid[0].length; col++) {
-            const node = grid[row][col];
-            const element = document.getElementById(`node-${row}-${col}`);
-            if (element) {
-              if (node.isStart) element.className = 'node node-start';
-              else if (node.isEnd) element.className = 'node node-end';
-              else if (node.isWall) element.className = 'node node-wall';
-              else element.className = 'node';
+    // Only clear classes if not instant (instant handles clearing itself efficiently)
+    if (!isInstant) {
+        for (let row = 0; row < grid.length; row++) {
+            for (let col = 0; col < grid[0].length; col++) {
+                const node = grid[row][col];
+                const element = document.getElementById(`node-${row}-${col}`);
+                if (element) {
+                if (node.isStart) element.className = 'node node-start';
+                else if (node.isEnd) element.className = 'node node-end';
+                else if (node.isWall) element.className = 'node node-wall';
+                else element.className = 'node';
+                }
             }
         }
     }
-    setGrid(cleanGrid);
 
-    const startNode = cleanGrid[startNodePos.row][startNodePos.col];
-    const finishNode = cleanGrid[endNodePos.row][endNodePos.col];
+    const startNode = cleanGrid[currentStartPos.row][currentStartPos.col];
+    const finishNode = cleanGrid[currentEndPos.row][currentEndPos.col];
 
     workerRef.current?.postMessage({
       grid: cleanGrid,
       startNode,
       finishNode,
       algorithm: currentAlgorithm,
+      isInstant
     } as PathfindingRequest);
   };
 
   const generateRandomWalls = () => {
     if (isRunning) return;
-    let cleanGrid = grid.map(row => row.map(node => ({
+    setIsPathFinished(false);
+    const cleanGrid = grid.map(row => row.map(node => ({
       ...node,
       isWall: false,
       isVisited: false,
@@ -351,6 +552,7 @@ const Grid: React.FC = () => {
 
   const clearPath = () => {
     if (isRunning) return;
+    setIsPathFinished(false);
     const cleanGrid = grid.map(row => row.map(node => ({
       ...node,
       isVisited: false,
@@ -379,28 +581,39 @@ const Grid: React.FC = () => {
 
   const clearBoard = () => {
     if (isRunning) return;
-    const initialGrid = getInitialGrid();
+    setIsPathFinished(false);
+
+    const { rows, cols, startRow, startCol, endRow, endCol } = initialDims.current;
+
+    const initialGrid = getInitialGrid(
+      rows,
+      cols,
+      { row: startRow, col: startCol },
+      { row: endRow, col: endCol }
+    );
+
     setGrid(initialGrid);
-    setStartNodePos({ row: START_NODE_ROW, col: START_NODE_COL });
-    setEndNodePos({ row: FINISH_NODE_ROW, col: FINISH_NODE_COL });
+    setStartNodePos({ row: startRow, col: startCol });
+    setEndNodePos({ row: endRow, col: endCol });
     setStatus('');
 
-    for (let row = 0; row < grid.length; row++) {
-        for (let col = 0; col < grid[0].length; col++) {
+    // Clear DOM classes using the current dimensions
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
             const element = document.getElementById(`node-${row}-${col}`);
             if (element) {
                 element.className = 'node';
             }
         }
     }
-    const startNode = document.getElementById(`node-${START_NODE_ROW}-${START_NODE_COL}`);
+    const startNode = document.getElementById(`node-${startRow}-${startCol}`);
     if (startNode) startNode.className = 'node node-start';
-    const endNode = document.getElementById(`node-${FINISH_NODE_ROW}-${FINISH_NODE_COL}`);
+    const endNode = document.getElementById(`node-${endRow}-${endCol}`);
     if (endNode) endNode.className = 'node node-end';
   };
 
   return (
-    <>
+    <div className="grid-container">
       <div className="controls">
         <select
             className="btn btn-select"
@@ -411,12 +624,21 @@ const Grid: React.FC = () => {
             <option value="astar">A* Search</option>
             <option value="bidirectional">Bi-directional Search</option>
         </select>
-        <button onClick={visualizeAlgorithm} disabled={isRunning} className="btn btn-visualize">
+        <button onClick={() => visualizeAlgorithm(false)} disabled={isRunning} className="btn btn-visualize">
           Visualize {algorithm === 'astar' ? 'A*' : 'Bi-directional'}
         </button>
         <button onClick={generateRandomWalls} disabled={isRunning} className="btn">
           Random Walls
         </button>
+        <select
+            className="btn btn-select"
+            value={mazeAlgorithm}
+            onChange={(e) => setMazeAlgorithm(e.target.value as 'recursive-division' | 'prims')}
+            disabled={isRunning}
+        >
+            <option value="recursive-division">Recursive Division</option>
+            <option value="prims">Prim's Algorithm</option>
+        </select>
         <button onClick={generateMaze} disabled={isRunning} className="btn">
           Generate Maze
         </button>
@@ -469,7 +691,7 @@ const Grid: React.FC = () => {
           );
         })}
       </div>
-    </>
+    </div>
   );
 };
 

@@ -1,6 +1,6 @@
 # A* Pathfinding Visualizer
 
-A React-based interactive visualizer for the A* (A-Star) pathfinding algorithm. This project was built to demonstrate proficiency in graph algorithms, data structures (Priority Queue/Min-Heap), and modern web development practices (React + TypeScript).
+A React-based interactive visualizer for graph algorithms, designed with a Cyberpunk/Sci-Fi aesthetic. This project demonstrates proficiency in advanced algorithms, data structures (Priority Queue/Min-Heap), Web Workers, and performance optimization in React.
 
 ## 🚀 Live Demo
 
@@ -8,22 +8,26 @@ A React-based interactive visualizer for the A* (A-Star) pathfinding algorithm. 
 
 ## 🎯 Features
 
-*   **Interactive Grid:** Click and drag to draw walls.
-*   **Movable Start/End:** Drag the Green (Start) and Red (Target) nodes to any position.
-*   **Real-time Visualization:** Watch the A* algorithm explore nodes (Cyan) and find the shortest path (Yellow) to the target.
-*   **Min-Heap Optimization:** Uses a custom Binary Heap implementation for $O(1)$ minimum element retrieval, ensuring the algorithm remains performant even on larger grids.
-*   **Responsive Controls:**
-    *   **Visualize A*:** Starts the animation.
-    *   **Random Walls:** Generates a random maze pattern.
-    *   **Clear Path:** Removes the search history but keeps the walls.
-    *   **Clear Board:** Resets the entire grid.
+*   **Interactive Grid:** Click and drag to draw walls or move nodes.
+*   **Multiple Algorithms:**
+    *   **A* Search:** The gold standard for pathfinding (weighted).
+    *   **Bi-directional Search:** Explores from start and end simultaneously to meet in the middle.
+*   **Procedural Maze Generation:**
+    *   **Recursive Division:** Generates structured, room-like mazes.
+    *   **Prim's Algorithm:** Generates organic, spreading mazes.
+    *   **Random Walls:** Quickly generates noise for stress testing.
+*   **High Performance:**
+    *   **Web Workers:** Pathfinding calculations run on a background thread to keep the UI responsive.
+    *   **Instant Re-pathing:** Drag start/end nodes to see the path update instantly in real-time.
+    *   **Batched Rendering:** Optimized animations for large grids.
+*   **Real-time Metrics:** Tracks "Time Taken", "Nodes Visited", and "Path Length".
+*   **Responsive Design:** Fully usable on mobile and desktop.
 
 ## 🛠 Tech Stack
 
-*   **Frontend:** React (Hooks, Functional Components)
-*   **Language:** TypeScript (Strict typing for robustness)
-*   **Styling:** CSS3 (Animations, Flexbox)
-*   **Build Tool:** Vite
+*   **Frontend:** React 18, TypeScript, Vite
+*   **Styling:** CSS3 Variables (Cyberpunk Theme), Glassmorphism, CSS Grid/Flexbox
+*   **Architecture:** Web Workers, Custom Min-Heap
 
 ## 🏃‍♂️ Getting Started
 
@@ -55,25 +59,22 @@ A React-based interactive visualizer for the A* (A-Star) pathfinding algorithm. 
 ## 🧠 How It Works
 
 1.  **Grid Representation:** The world is a 2D array of `Node` objects. Each node stores its state (Start, End, Wall) and A* costs (`gCost`, `hCost`, `fCost`).
-2.  **A* Algorithm:**
-    *   **Open Set:** A Min-Heap stores nodes to be evaluated, prioritized by lowest `fCost`.
-    *   **Heuristic:** Manhattan Distance is used to estimate the distance to the target.
-    *   **Exploration:** The algorithm explores neighbors, updates their costs, and tracks the `previousNode` to reconstruct the path.
-3.  **Visualization:** React state manages the grid structure, while direct DOM manipulation is used during the animation loop for optimal performance (avoiding thousands of React re-renders).
+2.  **Web Worker:** Heavy pathfinding logic is offloaded to `pathfindingWorker.ts` to prevent the main thread from blocking during complex calculations.
+3.  **Visualization:** React manages the state, but animations use **direct DOM manipulation** to bypass React's render cycle for maximum frame rate (60fps+).
 
 ## 📂 Project Structure
 
-*   `src/algorithms/`: Contains the `astar` logic and `MinHeap` data structure.
-*   `src/components/`: React components (`Grid`, `Node`, `Legend`).
-*   `src/utils/`: Helper functions for grid manipulation.
+*   `src/algorithms/`: Core logic (A*, Bi-directional, Maze Gen).
+*   `src/workers/`: Web Worker for background processing.
+*   `src/components/`: React UI components.
 *   `src/types/`: TypeScript definitions.
 
 ## 🎓 Academic Context
 
 This project is part of a portfolio for admission into the **Advanced Game Development** program at **Bow Valley College**. It demonstrates:
-*   Understanding of **Graph Theory** and **Pathfinding**.
-*   Implementation of **Computer Science Fundamentals** (Priority Queues).
-*   Ability to build **Tools** for debugging and visualization, a key skill for Game Programmers.
+*   **Graph Theory:** Implementation of A*, Bi-directional search, and MST algorithms (Prim's).
+*   **Optimization:** Use of Web Workers and batched DOM updates.
+*   **UX/UI Design:** Creating a polished, accessible, and thematic user interface.
 
 ## 📄 License
 

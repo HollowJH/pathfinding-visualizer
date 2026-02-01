@@ -1,32 +1,37 @@
 .node {
   width: 25px;
   height: 25px;
-  outline: 1px solid rgb(175, 216, 248);
+  outline: 1px solid var(--grid-line-transparent);
   display: inline-block;
-  background-color: white;
+  background-color: var(--bg-primary);
+  transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .node-end {
-  background-color: red;
+  background-color: var(--accent-magenta);
+  box-shadow: 0 0 15px var(--accent-magenta);
+  animation: pulseNode 2s infinite;
+  border-radius: 0;
 }
 
 .node-start {
-  background-color: green;
+  background-color: var(--accent-green);
+  box-shadow: 0 0 15px var(--accent-green);
+  animation: pulseNode 2s infinite;
+  border-radius: 0;
 }
 
 .node-wall {
-  background-color: rgb(12, 53, 71);
+  background-color: var(--wall-color);
+  outline: 1px solid var(--wall-outline);
+  animation: wallAnimation 0.3s ease-out forwards;
 }
 
 .node-visited {
   animation-name: visitedAnimation;
   animation-duration: 1.5s;
   animation-timing-function: ease-out;
-  animation-delay: 0;
-  animation-direction: alternate;
-  animation-iteration-count: 1;
   animation-fill-mode: forwards;
-  animation-play-state: running;
 }
 
 .node-visited-start {
@@ -43,66 +48,84 @@
   animation-fill-mode: forwards;
 }
 
+.node-path {
+  animation-name: shortestPath;
+  animation-duration: 1.5s;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+
+@keyframes pulseNode {
+  0% { transform: scale(1); box-shadow: 0 0 10px currentColor; }
+  50% { transform: scale(1.1); box-shadow: 0 0 20px currentColor; }
+  100% { transform: scale(1); box-shadow: 0 0 10px currentColor; }
+}
+
+@keyframes wallAnimation {
+  0% { transform: scale(0.3); background-color: var(--bg-panel); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); background-color: var(--wall-color); }
+}
+
 @keyframes visitedAnimation {
   0% {
     transform: scale(0.3);
-    background-color: rgba(0, 0, 66, 0.75);
-    border-radius: 100%;
+    background-color: rgba(0, 240, 255, 0.75);
+    border-radius: 50%;
   }
-
   50% {
-    background-color: rgba(17, 104, 217, 0.75);
+    background-color: rgba(0, 190, 218, 0.75);
   }
-
   100% {
     transform: scale(1);
-    background-color: rgba(0, 190, 218, 0.75);
+    background-color: var(--accent-cyan-dim);
+    outline: 1px solid var(--accent-cyan);
   }
 }
 
 @keyframes visitedStartAnimation {
   0% {
     transform: scale(0.3);
-    background-color: rgba(0, 50, 66, 0.75);
-    border-radius: 100%;
+    background-color: rgba(0, 240, 255, 0.75);
+    border-radius: 50%;
   }
   100% {
     transform: scale(1);
-    background-color: rgba(0, 190, 218, 0.75); /* Cyan */
+    background-color: var(--accent-cyan-dim); /* Cyan */
+    outline: 1px solid var(--accent-cyan);
   }
 }
 
 @keyframes visitedEndAnimation {
   0% {
     transform: scale(0.3);
-    background-color: rgba(66, 0, 50, 0.75);
-    border-radius: 100%;
+    background-color: rgba(255, 0, 85, 0.75);
+    border-radius: 50%;
   }
   100% {
     transform: scale(1);
-    background-color: rgba(218, 0, 190, 0.75); /* Magenta */
+    background-color: var(--accent-magenta-dim); /* Magenta */
+    outline: 1px solid var(--accent-magenta);
   }
-}
-
-.node-path {
-  animation-name: shortestPath;
-  animation-duration: 1.5s;
-  animation-timing-function: ease-out;
-  animation-delay: 0;
-  animation-direction: alternate;
-  animation-iteration-count: 1;
-  animation-fill-mode: forwards;
-  animation-play-state: running;
 }
 
 @keyframes shortestPath {
   0% {
     transform: scale(0.6);
-    background-color: rgb(255, 254, 106);
+    background-color: var(--accent-yellow);
   }
-
   100% {
     transform: scale(1);
-    background-color: rgb(255, 254, 106);
+    background-color: var(--accent-yellow);
+    box-shadow: 0 0 15px var(--accent-yellow);
+    z-index: 10;
   }
 }
+
+/* Instant Rendering overrides */
+.node-instant {
+  animation: none !important;
+  transform: none !important;
+  transition: none !important;
+}
+
