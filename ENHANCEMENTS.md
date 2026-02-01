@@ -61,3 +61,6 @@ This document outlines potential improvements and features that could be added t
     *   Implemented support for variable movement costs (Weight 1, 5, 10).
     *   Added visual indicators (Forest/Water icons) and legend entries.
     *   Updated A* heuristics to account for terrain cost ($g$ cost).
+*   **Improved Drawing Interaction:**
+    *   Implemented "Paint" mode for walls/weights to prevent flickering when dragging over the same node.
+    *   Added **Line Interpolation (Bresenham's Algorithm)** to ensure continuous lines even when moving the mouse quickly.
