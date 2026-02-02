@@ -4,11 +4,16 @@ import type { NodeData } from '../types';
 export class MinHeap {
   heap: NodeData[];
 
+  /**
+   * MinHeap vs Sorted Array:
+   * A Min-Heap is used for the priority queue to achieve O(log n) insertion and extraction.
+   * Combined with the heapIndex lookup, this makes the A* open set operations significantly
+   * more efficient than an O(n) sorted array or O(n) search.
+   */
   constructor() {
     this.heap = [];
   }
 
-  // Helper methods to get indices
   getParentIndex(i: number): number {
     return Math.floor((i - 1) / 2);
   }
@@ -31,7 +36,6 @@ export class MinHeap {
     this.heap[i1] = this.heap[i2];
     this.heap[i2] = temp;
 
-    // Update indices
     this.heap[i1].heapIndex = i1;
     this.heap[i2].heapIndex = i2;
   }
@@ -135,9 +139,9 @@ export class MinHeap {
     }
   }
 
-  // Compare based on fCost, then hCost
+  // Compare based on totalCost (f), then heuristic (h) as a tie-breaker
   compare(nodeA: NodeData, nodeB: NodeData): number {
-    // If fCosts are equal, choose the one with lower hCost (closer to end by heuristic)
+    // If totalCosts are equal, choose the one with lower heuristic (closer to end)
     // This makes the path 'cleaner' visually
     if (nodeA.totalCost !== nodeB.totalCost) {
       return nodeA.totalCost - nodeB.totalCost;

@@ -252,7 +252,8 @@ export const getNewGridFullOfWalls = (grid: GridType): GridType => {
 };
 
 export const getNewGridWithCarvedPath = (grid: GridType, passages: NodeData[]): GridType => {
-  // Deepish copy
+  // Perform a shallow clone of the grid and its rows to maintain immutability
+  // while avoiding the overhead of a full recursive deep clone.
   const newGrid = grid.map(row => row.map(node => ({ ...node })));
 
   for (const passage of passages) {
@@ -265,8 +266,8 @@ export const getNewGridWithCarvedPath = (grid: GridType, passages: NodeData[]): 
 };
 
 // Bresenham's Line Algorithm to get all cells between two points
-// This is critical for interaction polish: it fills the "gaps" when a user moves their mouse
-// faster than the browser fires 'mousemove' events.
+// Using Bresenham's algorithm ensures we use only integer addition, subtraction and bit shifting,
+// which are very cheap operations, while guaranteeing a contiguous line of nodes without gaps.
 export const getPointsOnLine = (r0: number, c0: number, r1: number, c1: number): { row: number, col: number }[] => {
   const points: { row: number, col: number }[] = [];
   const dx = Math.abs(c1 - c0);
@@ -300,9 +301,8 @@ export const getNewGridWithBatchSet = (
   type: 'wall' | 'weight',
   value: number | boolean
 ): GridType => {
-  // Deep copy only the rows we need to modify?
-  // For simplicity and safety, we start with a shallow copy of rows,
-  // then copy the specific rows we modify.
+  // Optimization: Start with a shallow copy of rows, then copy specific rows as we modify them.
+  // This "Copy-On-Write" strategy minimizes memory allocation during high-frequency updates.
   const newGrid = [...grid];
 
   // Track modified rows to avoid re-cloning

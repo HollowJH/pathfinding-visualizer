@@ -297,22 +297,11 @@ const Grid: React.FC = () => {
   }, [animateShortestPath]);
 
   const drawInstantPath = useCallback((visitedNodesInOrder: NodeData[] | VisitedNode[], nodesInShortestPathOrder: NodeData[], algorithm: 'astar' | 'bidirectional') => {
-    // Clear previous path/visited status first (visually)
-    // We can do this by iterating over the grid, or just relying on the class updates below if we are thorough.
-    // Ideally, we should clean the board visuals first to avoid artifacts.
-    // However, since we are dragging, we might want to just overwrite classes.
-
-    // 1. Reset all non-start/end/wall nodes to default state visually
-    // This might be expensive to do on every mouse move if we iterate the whole DOM.
-    // Instead, let's just rely on the fact that we are updating the grid state and re-rendering?
-    // No, we are manipulating DOM directly for performance.
-    // So we should probably clear the old path.
-    // But since we don't track the *previous* path nodes easily without state, let's iterate all nodes?
-    // Or maybe just the ones that were visited?
-    // For now, let's try just updating the classes of the new result.
-    // Actually, if the path changes, old path nodes need to be cleared.
-    // So we definitely need to clear the board visuals (except walls/start/end).
-
+    /**
+     * PERFORMANCE NOTE: Instant visualization bypasses React's state for the grid
+     * to maintain 60fps during drags. We perform a manual DOM sweep to clear
+     * previous path classes before drawing the new results.
+     */
     const { grid: currentGrid } = stateRef.current;
 
     // Fast clear of visual state
