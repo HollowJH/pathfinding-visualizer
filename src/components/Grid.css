@@ -3,8 +3,7 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: 1400px;
-  padding: 20px;
+  padding: 0;
   overflow-x: auto; /* Allow horizontal scroll on small screens */
 }
 
@@ -204,6 +203,7 @@ h1 {
   border: 1px solid var(--grid-line);
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
   background-color: var(--bg-primary);
+  margin-top: 15px; /* Added spacing between controls and grid */
 }
 
 .grid-row {
@@ -225,7 +225,8 @@ h1 {
 
 @media (max-width: 768px) {
   .grid-container {
-    padding: 10px;
+    /* Padding handled by .app container */
+    padding: 0;
   }
 
   h1 {

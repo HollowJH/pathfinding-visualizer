@@ -4,14 +4,13 @@
   justify-content: center;
   gap: 20px;
   margin: 0 0 20px 0;
-  padding: 15px 25px;
+  padding: 15px 20px;
   background-color: var(--bg-panel-transparent);
   backdrop-filter: blur(5px);
   border: 1px solid var(--grid-line);
   border-left: 4px solid var(--accent-magenta);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
   width: 100%;
-  max-width: 1400px;
   box-sizing: border-box;
 }
 
