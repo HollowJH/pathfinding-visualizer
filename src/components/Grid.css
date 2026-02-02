@@ -22,6 +22,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 0; /* Gap handled by padding in groups */
+  row-gap: 10px; /* Add vertical space when items wrap */
   margin-bottom: 20px;
   align-items: center;
   justify-content: center;
